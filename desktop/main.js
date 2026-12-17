@@ -1,0 +1,167 @@
+"use strict";
+const { app, BrowserWindow, ipcMain, session, shell, Menu, dialog } = require("electron");
+const fs = require("fs"), path = require("path"), vm = require("vm");
+
+const SITE = "https://www.kryptex.com", POOL = "https://pool.kryptex.com", HARDWARE = "/site/hardware", BALANCE = "/site/dashboard";
+// The one GitHub page the update notice may open.
+const RELEASES = (() => { const m = fs.readFileSync(path.join(__dirname, "ui/build.js"), "utf8").match(/repo: "([\w.-]+\/[\w.-]+)"/); return m ? `https://github.com/${m[1]}/releases/latest` : null; })();
+// The released app takes no launch options: they could open a debugger or redirect its traffic.
+if (app.isPackaged && (process.argv.slice(1).some(a => a.startsWith("-")) || process.env.SSLKEYLOGFILE)) {
+  dialog.showErrorBox("Rig Stats", "Open Rig Stats normally, without extra launch options."); app.exit(1);
+}
+if (!app.requestSingleInstanceLock()) app.exit(0);
+
+let win, login, viewer, viewerAt = 0;
+const kx = () => session.fromPartition("persist:kryptex");
+const alive = w => w && !w.isDestroyed();
+
+// ---- What the Kryptex sign-in may be used for. Everything not listed here is blocked.
+const clean = p => p.replace(/\/{2,}/g, "/").replace(/\/+$/, "") || "/";
+const isSignIn = p => !/(^|\/)(site|api)(\/|$)/i.test(p) && /(^|\/)(login|signin|sign-in|2fa|two-factor|otp|verify|verification|challenge)(\/|$)/i.test(p);
+function allowed(d) {
+  let u; try { u = new URL(d.url); } catch { return false; }
+  if (u.protocol === "blob:" || u.protocol === "data:") return d.resourceType !== "mainFrame";
+  if (u.protocol !== "https:" && u.protocol !== "wss:") return false;
+  const p = clean(decodeURIComponent(u.pathname)), read = ["GET", "HEAD", "OPTIONS"].includes(d.method), kryptex = /(^|\.)kryptex\.com$/i.test(u.hostname);
+  if (d.resourceType === "mainFrame") return u.origin === SITE && (isSignIn(p) || (p === HARDWARE && alive(viewer) && d.webContentsId === viewer.webContents.id));
+  if (!kryptex) return true; // Parts of the sign-in page, such as a CAPTCHA. Kryptex's cookie is never sent there.
+  if (!read) return u.origin === SITE && isSignIn(p);
+  if (/(^|\/)site(\/|$)/i.test(p)) return u.origin === SITE && (p === HARDWARE || p === BALANCE);
+  return true;
+}
+function guard(ses) {
+  ses.webRequest.onBeforeRequest((d, cb) => { let ok = false; try { ok = allowed(d); } catch { /* blocked */ } cb({ cancel: !ok }); });
+  ses.setPermissionRequestHandler((w, p, cb) => cb(false)); ses.setPermissionCheckHandler(() => false);
+  ses.on("will-download", e => e.preventDefault());
+}
+
+// ---- Reading the stats. Only finished numbers leave this process, never the page or the cookie.
+const box = vm.createContext({ Intl, URL, console: {}, chrome: {}, setTimeout, clearTimeout, AbortController });
+vm.runInContext(["lib.js", "hardware.js"].map(f => fs.readFileSync(path.join(__dirname, "ui", f), "utf8")).join(";\n") + ";\nglobalThis.read = { readComputers, parseHardware, parseBalance, normalize, pageReport, trusted };", box);
+const tidy = o => JSON.parse(JSON.stringify(o));
+async function page(p) {
+  let r, html;
+  try { r = await kx().fetch(SITE + p, { credentials: "include", cache: "no-store", signal: AbortSignal.timeout(20000) }); html = await r.text(); } catch { return { error: "Could not reach Kryptex" }; }
+  if (html.includes("gorizontal-vertikal") || html.includes("__js_p_")) return { error: "Kryptex wants to check your browser", open: true };
+  if (r.status === 401 || r.status === 403 || (/<input[^>]+type=["']?password/i.test(html) && !html.includes("workerDataset"))) return { error: "Not signed in", open: true };
+  return r.ok ? { html } : { error: `Kryptex returned an error (${r.status})` };
+}
+// The rig list is drawn by the Hardware page itself, so keep that page in a window that is never shown and read it as it changes.
+let seen = { data: null, key: "", changed: 0, read: 0 }, pool = [], poolAt = 0;
+function reader() {
+  if (alive(viewer)) return false;
+  viewer = new BrowserWindow({ show: false, width: 1280, height: 900, focusable: false, skipTaskbar: true, webPreferences: { partition: "persist:kryptex", sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false, backgroundThrottling: false } });
+  lock(viewer.webContents); viewer.webContents.setAudioMuted(true); viewerAt = Date.now(); viewer.loadURL(SITE + HARDWARE).catch(() => {}); return true;
+}
+async function peek() {
+  if (!alive(viewer)) return null;
+  const html = await viewer.webContents.executeJavaScript("document.documentElement.outerHTML").catch(() => ""), found = html ? box.read.readComputers(html) : null;
+  if (!found || !box.read.trusted(found)) return null;
+  const key = JSON.stringify([found.rows.map(x => [x.worker, x.temp, x.watts, x.daily]), found.meta]), now = Date.now();
+  seen = { data: tidy({ rows: found.rows, meta: found.meta }), key, changed: key === seen.key ? seen.changed : now, read: now }; return found;
+}
+const landed = () => { try { return new URL(viewer.webContents.getURL()).pathname; } catch { return ""; } };
+// Called every few seconds while someone is looking.
+async function live() {
+  if (!poolAt) return null; // Not signed in, or the first check hasn't finished.
+  if (!reader()) {
+    if (!viewer.webContents.isLoading() && landed() !== HARDWARE) { viewer.destroy(); return null; }
+    await peek();
+    // If nothing on the page has moved for a while, load it again for fresh numbers.
+    const wait = alive(win) && win.isVisible() && !win.isMinimized() ? 25000 : 55000;
+    if (alive(viewer) && !viewer.webContents.isLoading() && Date.now() - Math.max(seen.changed, viewerAt) > wait) { viewerAt = Date.now(); viewer.loadURL(SITE + HARDWARE).catch(() => {}); }
+  }
+  return seen.data && Date.now() - seen.read < 60000 ? { ...seen.data, changed: seen.changed } : null;
+}
+async function drawn() {
+  reader(); let last = -1;
+  for (let i = 0; i < 20 && alive(viewer); i++) {
+    if (!viewer.webContents.isLoading() && landed() !== HARDWARE) { viewer.destroy(); return null; }
+    // Names can appear before their readings, so wait until the number of running PCs settles.
+    const found = await peek(), running = found ? found.rows.filter(x => x.flag).length : -1;
+    if (found && running === last) return found;
+    last = running; await new Promise(r => setTimeout(r, 1000));
+  }
+  return null;
+}
+let pending = null;
+const account = () => pending || (pending = readAccount().finally(() => { pending = null; }));
+async function readAccount() {
+  if (seen.data && Date.now() - seen.read < 20000 && Date.now() - poolAt < 5 * 60000) return { ...seen.data, pool };
+  const p = await page(HARDWARE); if (p.error) return p;
+  pool = []; try { pool = tidy(box.read.parseHardware(p.html).map(box.read.normalize)); } catch { /* no pool list */ }
+  let found = box.read.readComputers(p.html);
+  if (!box.read.trusted(found)) found = await drawn() || { rows: [], meta: found.meta };
+  poolAt = Date.now();
+  return tidy({ rows: found.rows, meta: found.meta, pool });
+}
+
+// ---- Signing in
+const SIGNED = () => { if (alive(login)) login.destroy(); if (alive(win)) win.webContents.send("signed-in"); };
+function lock(wc) {
+  wc.setWindowOpenHandler(() => ({ action: "deny" }));
+  wc.on("will-attach-webview", e => e.preventDefault());
+}
+function signIn() {
+  if (alive(login)) return login.focus();
+  login = new BrowserWindow({ width: 560, height: 760, parent: win, modal: true, autoHideMenuBar: true, minimizable: false, maximizable: false, title: "Sign in to Kryptex", backgroundColor: "#ffffff", webPreferences: { partition: "persist:kryptex", sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false } });
+  const wc = login.webContents; lock(wc);
+  login.on("page-title-updated", e => e.preventDefault());
+  // Once Kryptex accepts the sign-in it sends the browser to the account. Stop there and close, so no account page ever loads.
+  const gate = (e, url) => {
+    let u; try { u = new URL(url); } catch { return e.preventDefault(); }
+    if (u.origin === SITE && isSignIn(clean(u.pathname))) return;
+    e.preventDefault();
+    if (u.origin === SITE && /(^|\/)site(\/|$)/.test(u.pathname)) setImmediate(SIGNED);
+  };
+  wc.on("will-navigate", e => gate(e, e.url)); wc.on("will-redirect", e => gate(e, e.url));
+  wc.on("did-navigate-in-page", (e, url) => { if (!isSignIn(clean(new URL(url).pathname))) SIGNED(); });
+  login.on("closed", () => { login = null; });
+  login.loadURL(SITE + "/login?next=" + HARDWARE).catch(() => {});
+}
+async function signOut() {
+  for (const w of [viewer, login]) if (alive(w)) w.destroy();
+  seen = { data: null, key: "", changed: 0, read: 0 }; pool = []; poolAt = 0;
+  await kx().clearStorageData(); await kx().clearCache();
+}
+
+// ---- Saved readings and settings
+const file = () => path.join(app.getPath("userData"), "rig-stats.json");
+let data = null;
+function load() { if (!data) { try { data = JSON.parse(fs.readFileSync(file(), "utf8")); } catch { data = {}; } } return data; }
+function save(o) { if (!o || typeof o !== "object") return; Object.assign(load(), tidy(o)); fs.writeFileSync(file() + ".tmp", JSON.stringify(data)); fs.renameSync(file() + ".tmp", file()); }
+function config() {
+  const dir = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(process.execPath);
+  try { const c = JSON.parse(fs.readFileSync(path.join(dir, "rig-stats-config.json"), "utf8").replace(/^\uFEFF/, "")); return c && typeof c === "object" ? c : {}; } catch { return {}; }
+}
+
+const ours = e => alive(win) && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame;
+const handle = (name, fn) => ipcMain.handle(name, (e, ...a) => { if (!ours(e)) throw new Error("denied"); return fn(...a); });
+const prefs = () => ({ preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: !app.isPackaged, backgroundThrottling: false });
+function ownWindow(o) {
+  const w = new BrowserWindow({ minWidth: 420, minHeight: 480, backgroundColor: "#181e26", icon: path.join(__dirname, "ui/icons/128.png"), webPreferences: prefs(), ...o });
+  lock(w.webContents); w.webContents.on("will-navigate", e => e.preventDefault()); return w;
+}
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null); app.setAppUserModelId("rigstats.unofficial"); guard(kx());
+  ipcMain.on("config", e => { e.returnValue = ours(e) ? config() : {}; });
+  handle("load", load); handle("sign-in", signIn); handle("sign-out", signOut); handle("account", account); handle("live", live);
+  handle("save", save);
+  handle("balance", async () => { const p = await page(BALANCE); return p.error ? p : tidy(box.read.parseBalance(p.html)); });
+  handle("report", async () => { const p = await page(HARDWARE); return p.error ? p.error : box.read.pageReport(p.html); });
+  handle("focus", () => { if (win.isMinimized()) win.restore(); win.focus(); });
+  // Public pool data only. It goes through a separate session that has no Kryptex sign-in.
+  handle("get", async u => {
+    const url = new URL(u); if (url.origin !== POOL || url.username) throw new Error("denied");
+    try { const r = await session.defaultSession.fetch(url.href, { credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(20000) }); return { status: r.status, url: r.url, body: await r.text() }; } catch { return { failed: true }; }
+  });
+  win = ownWindow({ width: 1320, height: 900, title: "Rig Stats" });
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (RELEASES && url === RELEASES) shell.openExternal(url);
+    else if (url.startsWith(POOL + "/")) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  win.on("closed", () => { win = null; app.exit(0); });
+  win.loadFile(path.join(__dirname, "ui/dashboard.html"));
+});
+app.on("second-instance", () => { if (alive(win)) { if (win.isMinimized()) win.restore(); win.focus(); } });

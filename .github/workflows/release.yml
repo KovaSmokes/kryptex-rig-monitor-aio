@@ -1,0 +1,45 @@
+name: Release
+# Every time the version in extension/manifest.json goes up on main, build both downloads and publish them.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Is this a new version?
+        run: |
+          version=$(node -p "require('./extension/manifest.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then echo "new=false" >> "$GITHUB_OUTPUT"; echo "v$version is already out"; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.v.outputs.new == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: steps.v.outputs.new == 'true'
+        name: Build the Windows app
+        working-directory: desktop
+        run: |
+          node prepare.js
+          npm ci
+          npx electron-builder --win portable --x64 -p never
+      - if: steps.v.outputs.new == 'true'
+        name: Pack the Chrome extension
+        shell: pwsh
+        run: |
+          Copy-Item extension rig-stats -Recurse
+          Compress-Archive -Path rig-stats -DestinationPath rig-stats-chrome.zip
+      - if: steps.v.outputs.new == 'true'
+        name: Publish
+        run: gh release create "v${{ steps.v.outputs.version }}" desktop/dist/RigStats.exe rig-stats-chrome.zip --title "Rig Stats ${{ steps.v.outputs.version }}" --target "$GITHUB_SHA" --generate-notes

@@ -1,0 +1,80 @@
+"use strict";
+importScripts("config.js", "lib.js", "hardware.js");
+const EVERY_MIN = 1;
+
+chrome.runtime.onInstalled.addListener(async d => {
+  chrome.alarms.create("poll", { periodInMinutes: EVERY_MIN, delayInMinutes: 0.5 });
+  if (d.reason === "install") chrome.runtime.openOptionsPage();
+});
+chrome.runtime.onStartup.addListener(() => chrome.alarms.create("poll", { periodInMinutes: EVERY_MIN, delayInMinutes: 0.5 }));
+chrome.alarms.onAlarm.addListener(a => { if (a.name === "poll") poll(); });
+chrome.notifications.onClicked.addListener(id => { chrome.runtime.openOptionsPage(); chrome.notifications.clear(id); });
+chrome.storage.onChanged.addListener((c, area) => {
+  if (area === "local" && (c.accounts || c.myRig || c.offlineMinutes || c.poke || c.pageRigs)) poll();
+});
+
+let busy = null, again = false;
+function poll() {
+  if (busy) { again = true; return busy; }
+  busy = run().finally(() => { busy = null; if (again) { again = false; poll(); } });
+  return busy;
+}
+
+async function run() {
+  const s = await loadSettings();
+  const { known = {}, history = {}, daily = {}, quarters = {}, since = {}, minutes = {}, readAt = {} } = await chrome.storage.local.get(["minutes", "readAt", "known", "history", "daily", "quarters", "since"]);
+  // One-time repair: version 2.5 could mistake a menu link for a rig and log every real one as stopped.
+  const { repaired } = await chrome.storage.local.get("repaired"), me = accountId(ACCOUNT);
+  if (!repaired && daily[me]) {
+    for (const all of [daily, quarters, minutes]) if (all[me]) delete all[me]["Mobile App"];
+    for (const l of Object.values(daily[me])) { const d = l[dayKey(Date.now())]; if (d && d[1] > 0) { const bad = d[0] - d[1]; d[0] = d[1]; if (d.length > 3) d[3] = Math.max(0, d[3] - bad); if (d.length > 7) d[7] = Math.max(0, d[7] - bad); } }
+    for (const q of Object.values(minutes[me] || {})) for (const k of Object.keys(q)) if (q[k][0] === 0) delete q[k];
+    for (const q of Object.values(quarters[me] || {})) for (const k of Object.keys(q)) if (!q[k][1] || (q[k][4] === 0 && q[k][5])) delete q[k];
+    delete known[me];
+  }
+  const { seenAt = {} } = await chrome.storage.local.get("seenAt");
+  const next = {};
+  let on = 0, off = 0, failed = 0;
+  for (const a of s.accounts) {
+    const id = accountId(a), before = known[id] || {};
+    let data;
+    try { data = await api.workers(a); } catch { failed++; next[id] = before; continue; }
+    // An empty list is a page that could not be read yet, not every rig stopping at once.
+    if (!data.rows.length) { if (Object.keys(before).length) failed++; next[id] = before; continue; }
+    // A worker can appear once per reward scheme. It is online if any of them is.
+    const now = {};
+    for (const w of data.rows) now[w.worker] = now[w.worker] || isOnline(w, s.offlineMinutes);
+    // A worker that was online and vanished from a complete list has dropped off.
+    if (data.rows.length >= data.count) for (const n in before) if (before[n] && !(n in now)) now[n] = false;
+    next[id] = now;
+    for (const n in now) if (now[n]) (seenAt[id] = seenAt[id] || {})[n] = Date.now();
+    // Kryptex has no history for account rigs, so keep a week of readings here.
+    const live = data.rows.filter(w => isOnline(w, s.offlineMinutes)), coins = new Set(data.rows.map(w => w.coin));
+    const h = history[id] || [], lastT = h.length ? h[h.length - 1][0] : 0;
+    if (Date.now() - (readAt[id] || 0) > 45000) {
+      readAt[id] = Date.now();
+      daily[id] = logReading(daily[id] || {}, data.rows, s.offlineMinutes, data.rows.length >= data.count, quarters[id] = quarters[id] || {}, minutes[id] = minutes[id] || {});
+      since[id] = since[id] || h[0]?.[0] || Date.now();
+      if (Date.now() - lastT > 4 * 60000) h.push([Date.now(), data.rows.some(w => w.daily !== null) ? live.reduce((t, w) => t + (w.daily || 0), 0) : null, coins.size < 2 ? live.reduce((t, w) => t + (w.hashrate || 0), 0) : null]);
+    }
+    history[id] = h.filter(p => Date.now() - p[0] < 7 * 864e5);
+    const watched = mine(Object.keys(now).map(worker => ({ worker })), s.myRig).map(w => w.worker);
+    for (const n of watched) now[n] ? on++ : off++;
+    if (!s.alerts || !known[id]) continue;
+    const down = watched.filter(n => before[n] === true && !now[n]);
+    const up = watched.filter(n => before[n] === false && now[n]);
+    if (down.length) notify(`${down.length === 1 ? down[0] + " is" : down.length + " workers are"} offline`, down, a);
+    if (up.length) notify(`${up.length === 1 ? up[0] + " is" : up.length + " workers are"} back online`, up, a);
+  }
+  await chrome.storage.local.set({ known: next, history, daily, quarters, since, minutes, readAt, repaired: true, seenAt });
+  let text = "", color = "#666666";
+  if (s.accounts.length && failed === s.accounts.length) text = "?";
+  else if (off) { text = String(off); color = "#dc3c3d"; }
+  else if (on) { text = String(on); color = "#006c10"; }
+  chrome.action.setBadgeText({ text });
+  chrome.action.setBadgeBackgroundColor({ color });
+  chrome.action.setTitle({ title: s.accounts.length ? `${on} online, ${off} offline${failed ? `, ${failed} account(s) unreachable` : ""}` : "Rig Stats" });
+}
+function notify(title, names, a) {
+  chrome.notifications.create({ type: "basic", iconUrl: "icons/128.png", title, message: `${a.name || a.coin.toUpperCase()}: ${names.slice(0, 8).join(", ")}${names.length > 8 ? "…" : ""}` });
+}

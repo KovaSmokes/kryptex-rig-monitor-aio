@@ -1,0 +1,48 @@
+{
+ "name": "rig-stats",
+ "version": "2.7.0",
+ "description": "Read-only view of your Kryptex rigs (unofficial)",
+ "main": "main.js",
+ "scripts": {
+  "test": "echo \"Error: no test specified\" && exit 1"
+ },
+ "keywords": [],
+ "author": "Rig Stats",
+ "license": "ISC",
+ "devDependencies": {
+  "electron": "^45.8.1",
+  "electron-builder": "^26.18.0"
+ },
+ "productName": "Rig Stats",
+ "build": {
+  "appId": "rigstats.unofficial",
+  "files": [
+   "main.js",
+   "preload.js",
+   "ui/**"
+  ],
+  "electronLanguages": [
+   "en-US"
+  ],
+  "win": {
+   "target": [
+    {
+     "target": "portable",
+     "arch": [
+      "x64"
+     ]
+    }
+   ],
+   "icon": "icon.png"
+  },
+  "portable": {
+   "artifactName": "RigStats.exe"
+  },
+  "electronFuses": {
+   "runAsNode": false,
+   "enableNodeOptionsEnvironmentVariable": false,
+   "enableNodeCliInspectArguments": false,
+   "enableCookieEncryption": true
+  }
+ }
+}

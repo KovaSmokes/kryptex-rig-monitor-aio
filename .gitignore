@@ -1,0 +1,4 @@
+node_modules/
+desktop/ui/
+desktop/dist/
+rig-stats-config.json

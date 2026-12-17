@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Rig Stats for Kryptex (unofficial)",
+  "short_name": "Rig Stats",
+  "version": "2.8.0",
+  "description": "Read-only view of your Kryptex rigs: status, hashrate, earnings, shares and payouts.",
+  "minimum_chrome_version": "110",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://pool.kryptex.com/*",
+    "https://www.kryptex.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Rig Stats"
+  },
+  "options_page": "dashboard.html",
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.kryptex.com/site/hardware*"
+      ],
+      "js": [
+        "lib.js",
+        "hardware.js",
+        "page.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
