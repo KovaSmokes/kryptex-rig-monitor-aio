@@ -258,9 +258,9 @@ function logReading(log, rows, offlineMinutes, complete, quarters = {}, minutes 
   return log;
 }
 // Days without enough checks neither add to a streak nor break it. Today only adds to it until it is over.
-function consistency(log, percent) {
+function consistency(log, percent, show = 30) {
   const today = dayKey(Date.now()), from = Object.values(log).flatMap(l => Object.keys(l)).reduce((a, b) => b < a ? b : a, today);
-  const days = lastDays(Math.min(KEEP_DAYS, Math.max(30, Math.round((new Date(today + "T12:00") - new Date(from + "T12:00")) / 864e5) + 1)));
+  const days = lastDays(Math.min(KEEP_DAYS, Math.max(30, show, Math.round((new Date(today + "T12:00") - new Date(from + "T12:00")) / 864e5) + 1)));
   return Object.entries(log).map(([worker, l]) => {
     let run = 0, best = 0;
     const cells = days.map(k => {
@@ -269,7 +269,7 @@ function consistency(log, percent) {
       return { day: k, up, ok, earned: known && (d[3] ?? d[0]) ? d[2] / (d[3] ?? d[0]) : null };
     });
     const month = cells.slice(-30), seen = month.filter(c => c.up !== null), sum = i => days.slice(-30).reduce((t, k) => t + (l[k] ? l[k][i] : 0), 0), paid = seen.filter(c => c.earned !== null), past = paid.filter(c => c.day !== today);
-    return { worker, streak: run, best, cells: month, uptime: sum(0) ? sum(1) / sum(0) * 100 : null, perDay: (past.length ? past : paid).reduce((t, c) => t + c.earned, 0) / ((past.length || paid.length) || 1), known: paid.length > 0, kept: seen.filter(c => c.ok).length, seen: seen.length };
+    return { worker, streak: run, best, cells: cells.slice(-show), uptime: sum(0) ? sum(1) / sum(0) * 100 : null, perDay: (past.length ? past : paid).reduce((t, c) => t + c.earned, 0) / ((past.length || paid.length) || 1), known: paid.length > 0, kept: seen.filter(c => c.ok).length, seen: seen.length };
   });
 }
 function sampleLog() {

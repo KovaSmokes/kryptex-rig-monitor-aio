@@ -1,46 +1,22 @@
-# Rig Stats 2.9.0: Themes and Studio update
+# Rig Stats 2.10.0: RGB blades and streak bar update
 
-Make Rig Stats look the way you want. The new **Studio** tab changes colors, lighting, layout and even what your rigs look like.
+Light up your fan blades and make the streak bar your own, both in the **Studio** tab.
 
-## New in Studio
+## New
 
-**Themes**
-- 8 ready-made themes: Gunmetal, Magma, Glacier, Night drive, Greenhouse, Orbit, Daylight and Blackout
-- Save up to 40 themes of your own
-- Copy a theme code and send it to someone so they get the same look. Codes never include rig names or pictures
+**RGB fan blades**
+- Turn on **RGB fan blades** under Lighting to light up every blade with your three light colors
+- Works with the Fan and Graphics card styles, for all rigs or just one
+- The blades follow your lighting effect, so they can breathe, cycle or roll in a wave across your rigs
+- On by default in the Night drive theme
 
-**Rig styles**
-- Swap the fans for something else: Graphics card, Reactor, Gauge, Tank, Crystal, Equalizer or Planet
-- Every style still shows live temperature and how hard the rig is working
-- Give a single rig its own style and lights
+**Streak bar**
+- 5 shapes: Bars, Blocks, Dots, Pills and Fill level, which shows how much of each day the rig ran
+- Match your theme, use your light colors, or pick your own colors for kept, part and missed days
+- Show the last 7, 14, 30, 60 or 90 days
+- Change its size, add a glow or moving colors, and hide days with no checks
 
-**Lighting**
-- 8 settings: Temperature, Solid, Breathing, Color cycle, Wave, Chase, Reactive and Lights off
-- Choose the three light colors, the speed and the brightness
-
-**Colors and layout**
-- Change the background, panels, text, accent and graph colors
-- Use your own picture as the background, or pick a glow, grid or stripes
-- Set the rig size, corners and font
-- Hide the sections you don't use
-
-**Easy to use**
-- Live preview as you make changes, which save by themselves
-- Undo, and a button to go back to the default look
-- A switch to turn off moving parts and effects on slower PCs
-
-## Fixes
-- Text colors that would be hard to read are adjusted automatically
-- Clearer help text under the rigs
-
-## Coming from a copy older than 2.8?
-You also get:
-- Numbers that update live with Kryptex's page
-- A Graphs tab inside the app instead of a separate window
-- Offline rigs in their own folded section
-- A notice in the app when a new version is out
-- A fix for every rig wrongly showing as stopped
-- In the Windows app, a sign-in box that only shows Kryptex's login page and closes once you're in
+Theme codes include all of this. Codes from 2.9 still work.
 
 ## How to update
 - **Windows:** download `RigStats.exe` below and delete your old copy.

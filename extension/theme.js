@@ -5,14 +5,17 @@ const THEME_LISTS = {
   fx: { temp: "Temperature", solid: "Solid", breathe: "Breathing", cycle: "Color cycle", wave: "Wave", spin: "Chase", react: "Reactive", off: "Lights off" },
   font: { saira: "Saira", wide: "Saira wide", system: "Windows", mono: "Monospace", serif: "Serif" },
   bg: { plain: "Plain", glow: "Glow", grid: "Grid", stripes: "Stripes", image: "My picture" },
+  shape: { bars: "Bars", blocks: "Blocks", dots: "Dots", pills: "Pills", level: "Fill level" },
+  paint: { theme: "Match theme", lights: "Light colors", own: "My colors" },
 };
 const FONTS = { saira: ['Saira,"Segoe UI",sans-serif', "100%"], wide: ['Saira,"Segoe UI",sans-serif', "118%"], system: ['"Segoe UI",system-ui,sans-serif', "100%"], mono: ['Consolas,"Cascadia Mono",monospace', "100%"], serif: ['Georgia,"Times New Roman",serif', "100%"] };
 const PARTS = { headline: "Headline", totals: "Totals", reading: "Temperature and power on rigs", pay: "Pay on rigs", streaks: "Consistency board", table: "Every rig table" };
-const BASE = { name: "Gunmetal", bg: "#181e26", panel: "#212934", text: "#eef2f6", accent: "#f3b950", graph: "#5b9dff", lights: ["#5b9dff", "#b977e0", "#f3b950"], viz: "fan", fx: "temp", speed: 5, glow: 5, size: 5, corners: 5, font: "saira", back: "plain", dim: 60, motion: true, hide: [], rigs: {} };
+const STREAK = { shape: "bars", paint: "theme", days: 30, size: 5, kept: "#f3b950", part: "#b9925a", miss: "#ff8174", blank: true, glow: false, flow: false };
+const BASE = { name: "Gunmetal", bg: "#181e26", panel: "#212934", text: "#eef2f6", accent: "#f3b950", graph: "#5b9dff", lights: ["#5b9dff", "#b977e0", "#f3b950"], viz: "fan", fx: "temp", blades: false, streak: STREAK, speed: 5, glow: 5, size: 5, corners: 5, font: "saira", back: "plain", dim: 60, motion: true, hide: [], rigs: {} };
 const PRESETS = [BASE,
   { ...BASE, name: "Magma", bg: "#1d1210", panel: "#2c1b17", text: "#fbeee6", accent: "#ff8a3d", graph: "#ffb066", lights: ["#8f1d14", "#ff4b1f", "#ffc24a"], viz: "reactor", back: "glow" },
   { ...BASE, name: "Glacier", bg: "#0f2029", panel: "#17303c", text: "#e8f7fb", accent: "#6fe0ee", graph: "#8fd3ff", lights: ["#2a7fd6", "#57d3ea", "#e9fbff"], viz: "tank", fx: "breathe" },
-  { ...BASE, name: "Night drive", bg: "#1a1230", panel: "#271b45", text: "#f6edff", accent: "#ff7ac0", graph: "#5fe1ff", lights: ["#4de1ff", "#8b5cff", "#ff5fae"], viz: "bars", fx: "wave", back: "grid", font: "wide" },
+  { ...BASE, name: "Night drive", bg: "#1a1230", panel: "#271b45", text: "#f6edff", accent: "#ff7ac0", graph: "#5fe1ff", lights: ["#4de1ff", "#8b5cff", "#ff5fae"], viz: "bars", fx: "wave", blades: true, streak: { ...STREAK, paint: "lights" }, back: "grid", font: "wide" },
   { ...BASE, name: "Greenhouse", bg: "#14201a", panel: "#1e2f26", text: "#ecf5ec", accent: "#b5dd6b", graph: "#7fd6a0", lights: ["#1f8f5f", "#7ccf5d", "#f0e27a"], viz: "crystal" },
   { ...BASE, name: "Orbit", bg: "#12151f", panel: "#1c2131", text: "#eef0fa", accent: "#ffd58a", graph: "#9bb4ff", lights: ["#4c5fd6", "#c86fae", "#ffb27a"], viz: "planet", fx: "cycle", back: "glow" },
   { ...BASE, name: "Daylight", bg: "#eef1f4", panel: "#ffffff", text: "#1b232c", accent: "#1f5fd0", graph: "#1f6fe0", lights: ["#2f7bea", "#8a4fd0", "#e08a12"], viz: "gauge" },
@@ -25,9 +28,10 @@ const Theme = (() => {
     t = t && typeof t === "object" ? t : {}; const o = { name: String(t.name || "My theme").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 40) || "My theme" };
     for (const k of ["bg", "panel", "text", "accent", "graph"]) o[k] = hex(t[k], BASE[k]);
     o.lights = lights(t.lights, BASE.lights); o.viz = pick(t.viz, THEME_LISTS.viz, "fan"); o.fx = pick(t.fx, THEME_LISTS.fx, "temp"); o.font = pick(t.font, THEME_LISTS.font, "saira"); o.back = pick(t.back, THEME_LISTS.bg, "plain");
-    o.speed = int(t.speed, 1, 10, 5); o.glow = int(t.glow, 0, 10, 5); o.size = int(t.size, 1, 10, 5); o.corners = int(t.corners, 0, 24, 5); o.dim = int(t.dim, 0, 95, 60); o.motion = t.motion !== false;
+    o.speed = int(t.speed, 1, 10, 5); o.glow = int(t.glow, 0, 10, 5); o.size = int(t.size, 1, 10, 5); o.corners = int(t.corners, 0, 24, 5); o.dim = int(t.dim, 0, 95, 60); o.motion = t.motion !== false; o.blades = t.blades === true;
+    const k = t.streak && typeof t.streak === "object" ? t.streak : {}; o.streak = { shape: pick(k.shape, THEME_LISTS.shape, "bars"), paint: pick(k.paint, THEME_LISTS.paint, "theme"), days: [7, 14, 30, 60, 90].includes(k.days) ? k.days : 30, size: int(k.size, 1, 10, 5), kept: hex(k.kept, STREAK.kept), part: hex(k.part, STREAK.part), miss: hex(k.miss, STREAK.miss), blank: k.blank !== false, glow: k.glow === true, flow: k.flow === true };
     o.hide = (Array.isArray(t.hide) ? t.hide : []).filter(k => Object.hasOwn(PARTS, k)); o.rigs = {};
-    for (const [n, r] of Object.entries(t.rigs && typeof t.rigs === "object" ? t.rigs : {}).slice(0, 200)) if (r && typeof r === "object" && n !== "__proto__") { const x = {}; if (r.viz) x.viz = pick(r.viz, THEME_LISTS.viz, o.viz); if (r.fx) x.fx = pick(r.fx, THEME_LISTS.fx, o.fx); if (r.lights) x.lights = lights(r.lights, o.lights); if (Object.keys(x).length) o.rigs[n.slice(0, 80)] = x; }
+    for (const [n, r] of Object.entries(t.rigs && typeof t.rigs === "object" ? t.rigs : {}).slice(0, 200)) if (r && typeof r === "object" && n !== "__proto__") { const x = {}; if (r.viz) x.viz = pick(r.viz, THEME_LISTS.viz, o.viz); if (r.fx) x.fx = pick(r.fx, THEME_LISTS.fx, o.fx); if (r.lights) x.lights = lights(r.lights, o.lights); if (typeof r.blades === "boolean") x.blades = r.blades; if (Object.keys(x).length) o.rigs[n.slice(0, 80)] = x; }
     return o;
   }
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, p) => { const x = rgb(a), y = rgb(b); return "#" + x.map((v, i) => Math.round(v * (1 - p) + y[i] * p).toString(16).padStart(2, "0")).join(""); };
@@ -43,9 +47,10 @@ const Theme = (() => {
       h1: t.lights[0], h2: t.lights[1], h3: t.lights[2], m1: mix(t.panel, dark ? t.text : "#8b98a8", dark ? .17 : .55), m2: mix(t.panel, dark ? t.text : "#8b98a8", dark ? .05 : .35), m3: mix(t.bg, "#000000", dark ? .4 : .84), b1: mix(t.panel, t.text, dark ? .58 : .34), b2: mix(t.panel, dark ? t.text : "#6b7a8c", dark ? .32 : .6), b3: mix(t.panel, dark ? t.text : "#4c5a6b", dark ? .1 : .8), "on-metal": "#f4f6f8" };
     for (const k in v) set("--" + k, v[k]);
     set("--r", t.corners + "px"); set("--font", FONTS[t.font][0]); set("--wdth", FONTS[t.font][1]); set("--glow", t.glow / 10); set("--fxs", (11 - t.speed) * .9 + "s"); set("--scale", .55 + t.size * .09); set("--dim", t.dim + "%");
+    const k = t.streak, own = k.paint === "own"; set("--kept", own ? k.kept : t.accent); set("--part", own ? k.part : t.accent); set("--miss", own ? k.miss : v.bad); set("--sh", 10 + k.size * 2.4 + "px"); root.dataset.flow = k.flow ? "on" : "off";
     set("--picture", picture && t.back === "image" ? `url("${picture}")` : "none"); root.style.colorScheme = dark ? "dark" : "light"; root.dataset.back = t.back === "image" && !picture ? "plain" : t.back; root.dataset.motion = t.motion ? "on" : "off"; root.dataset.hide = t.hide.join(" ");
   }
-  const look = name => { const r = name && Object.hasOwn(cur.rigs, name) ? cur.rigs[name] : {}; return { viz: r.viz || cur.viz, fx: r.fx || cur.fx, lights: r.lights || null }; };
+  const look = name => { const r = name && Object.hasOwn(cur.rigs, name) ? cur.rigs[name] : {}; return { viz: r.viz || cur.viz, fx: r.fx || cur.fx, lights: r.lights || null, blades: r.blades ?? cur.blades }; };
   let timer = 0; const save = () => { clearTimeout(timer); timer = setTimeout(() => chrome.storage.local.set({ theme: cur }), 350); };
   return {
     clean, contrast, mix, look, get: () => cur, picture: () => picture,

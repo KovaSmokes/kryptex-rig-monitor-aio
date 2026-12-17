@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id), main = $("main");
 let lastRows = [], repaint = null;
 // Redraws the rigs after a change of style.
-function restyle() { wallId = null; if (repaint) repaint(); else if (document.getElementById("idle")) $("hero").append(idle()); }
+function restyle() { wallId = null; redrawBoard?.(); if (repaint) repaint(); else if (document.getElementById("idle")) $("hero").append(idle()); }
 let applyRigs = null, setBalance = () => {}, logCache = {}, seenAt = {};
 let S, acct, seq = 0, sort = { k: "worker", dir: 1 }, search = "", sampling = false, failed = false;
 const fans = new Map(); let wallId = null;
@@ -46,11 +46,15 @@ async function nudge(a) {
 let board = [], earns = false, rank = "streak";
 function strip(c) {
   const word = x => x.up === null ? "not checked" : `running ${x.up.toFixed(0)}% of the day` + (earns && S.showEarnings ? `, about ${fmt.money(x.earned)}` : "");
-  return el("span", { class: "strip", role: "img", "aria-label": `Last 30 days: ${c.kept} of ${c.seen} checked days kept` }, c.cells.map(x => el("i", { class: x.up === null ? "none" : x.ok ? "ok" : x.up >= 40 ? "part" : "miss", title: `${new Date(x.day + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" })}: ${word(x)}` })));
+  const k = Theme.get().streak, seen = c.cells.filter(x => x.up !== null), n = c.cells.length;
+  return el("span", { class: "strip", role: "img", "data-shape": k.shape, "data-paint": k.paint, "data-days": n, "data-blank": k.blank ? "on" : "off", "data-glow": k.glow ? "on" : "off", "aria-label": `Last ${n} days: ${seen.filter(x => x.ok).length} of ${seen.length} checked days kept` }, c.cells.map((x, i) => {
+    const p = n > 1 ? i / (n - 1) * 2 : 0, first = p < 1;
+    return el("i", { class: x.up === null ? "none" : x.ok ? "ok" : x.up >= 40 ? "part" : "miss", style: `--n:${i};--u:${Math.max(8, Math.round(x.up || 0))}%;--a:var(--h${first ? 1 : 2});--b:var(--h${first ? 2 : 3});--p:${Math.round((first ? p : p - 1) * 100)}%`, title: `${new Date(x.day + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" })}: ${word(x)}` });
+  }));
 }
 async function drawBoard(body, a, rows) {
   const log = a.kind === "sample" ? sampleLog() : (await chrome.storage.local.get("daily")).daily?.[accountId(a)] || {};
-  board = consistency(log, S.streakPercent); earns = rows.some(r => r.daily !== null);
+  board = consistency(log, S.streakPercent, Theme.get().streak.days); earns = rows.some(r => r.daily !== null);
   if (!body.isConnected) return;
   if (!board.length) return body.replaceChildren(el("p", { class: "muted" }, "Streaks start with the first check, which is running now."));
   const money = earns && S.showEarnings, key = { streak: c => c.streak, uptime: c => c.uptime || 0, pay: c => c.perDay }[rank === "pay" && !money ? "streak" : rank];
@@ -58,7 +62,7 @@ async function drawBoard(body, a, rows) {
   rows.forEach(r => { if (isOnline(r, S.offlineMinutes)) now.set(r.worker, (now.get(r.worker) || 0) + (r.daily || 0)); });
   const me = S.myRig.trim().toLowerCase();
   body.replaceChildren(el("div", { class: "scroll" }, el("table", { class: "board" },
-    el("thead", {}, el("tr", {}, [["Rig"], ["Streak"], ["Best", "num"], ["Last 30 days"], ["Running", "num"], money && ["Average per day", "num"], money && ["Now, per day", "num"]].filter(Boolean).map(h => el("th", { class: h[1] }, h[0])))),
+    el("thead", {}, el("tr", {}, [["Rig"], ["Streak"], ["Best", "num"], [`Last ${Theme.get().streak.days} days`], ["Running", "num"], money && ["Average per day", "num"], money && ["Now, per day", "num"]].filter(Boolean).map(h => el("th", { class: h[1] }, h[0])))),
     el("tbody", {}, list.map(c => el("tr", { class: me && c.worker.toLowerCase() === me ? "me" : null },
       el("td", {}, rows.some(r => r.worker === c.worker) ? el("button", { class: "bare link", onclick: () => openRig(rows.find(r => r.worker === c.worker), a) }, c.worker) : c.worker),
       el("td", { class: "streak" }, el("b", {}, String(c.streak)), c.streak === 1 ? " day" : " days"), el("td", { class: "num" }, String(c.best)), el("td", {}, strip(c)), el("td", { class: "num" }, c.uptime === null ? "–" : c.uptime.toFixed(0) + "%"),

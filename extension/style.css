@@ -37,6 +37,7 @@ header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:20px 0}he
 .fan .glass{position:absolute;inset:6%;border-radius:50%;overflow:hidden}.fan .pool{position:absolute;inset:0;transition:transform 1.4s cubic-bezier(.3,.8,.3,1)}.fan .pool .wave{width:200%;height:130%;inset:0 auto auto 0}
 .fan .eq{position:absolute;left:12%;right:12%;bottom:28%;display:flex;align-items:flex-end;gap:3.5%;transition:height 1.2s}.fan .eq i{flex:1;height:100%;transform:scaleY(.5);transform-origin:bottom;background:linear-gradient(0deg,var(--h1),var(--h2) 55%,var(--h3));border-radius:2px 2px 0 0;box-shadow:0 0 calc(var(--glow)*14px) color-mix(in srgb,var(--h2) 60%,transparent)}.fan[data-fx=solid] .eq i{background:var(--h2)}
 .fan[data-fx=breathe] .light{animation:breathe var(--fxs) ease-in-out infinite}.fan[data-fx=cycle] .light{animation:hue calc(var(--fxs)*2) linear infinite}.fan[data-fx=wave] .light{animation:hue calc(var(--fxs)*1.4) linear infinite;animation-delay:calc(var(--i,0)*var(--fxs)*-.12)}.fan[data-fx=spin] svg.light:not(.move){animation:chase var(--fxs) linear infinite}.fan[data-fx=spin]:is([data-viz=card],[data-viz=crystal],[data-viz=gauge],[data-viz=planet]) svg.light:not(.move),.fan[data-fx=spin] :is(.eq,.pool){animation:breathe calc(var(--fxs)*.5) linear infinite}
+.fan.down .rgb{opacity:.2!important;filter:saturate(.1)!important}
 .fan[data-fx=off] .light{opacity:.16;filter:saturate(.2)}
 @keyframes breathe{50%{opacity:.4}}@keyframes hue{to{filter:hue-rotate(360deg)}}@keyframes chase{to{transform:rotate(360deg)}}
 [data-motion=off] .fan *{animation:none!important}
@@ -84,8 +85,15 @@ body.popup{width:380px;padding:16px;font-size:14px}.popup header{padding:0 0 12p
 .fan.idle[data-viz=fan] .line{stroke:var(--base)}.fan.idle .move{opacity:.75}
 @media(max-width:1000px){#idle{position:static;width:260px;margin-top:32px}#hero:has(#idle) :is(#state,#act){max-width:none}}
 body.tv #sample{margin-bottom:3vh}
-.strip{display:inline-flex;gap:3px;vertical-align:middle}.strip i{width:9px;height:22px;border-radius:2px;background:var(--gold)}
-.strip .part{background:linear-gradient(0deg,var(--gold) 50%,var(--dull) 50%)}.strip .miss{background:linear-gradient(0deg,var(--bad) 22%,var(--dull) 22%)}.strip .none{background:none;border:1px solid var(--line)}
+.strip{--w:9px;--g:3px;display:inline-flex;align-items:flex-end;gap:var(--g);vertical-align:middle;min-height:var(--sh)}.strip[data-days="7"],.strip[data-days="14"]{--w:16px;--g:4px}.strip[data-days="60"]{--w:5px;--g:2px}.strip[data-days="90"]{--w:3.5px;--g:1.5px}
+.strip i{--c:var(--kept);flex:none;width:var(--w);height:var(--sh);border-radius:2px;background:linear-gradient(0deg,var(--c) var(--f),var(--dull) var(--f))}
+.strip .ok{--f:100%}.strip .part{--c:var(--part);--f:50%}.strip .miss{--c:var(--miss);--f:22%}.strip .none{background:none;border:1px solid var(--line)}.strip[data-blank=off] .none{border-color:transparent}
+.strip[data-paint=lights] :is(.ok,.part){--c:color-mix(in oklab,var(--a),var(--b) var(--p))}
+.strip[data-shape=level] i:not(.none){--f:var(--u)}
+.strip:is([data-shape=blocks],[data-shape=dots]){align-items:center}.strip:is([data-shape=blocks],[data-shape=dots]) i{width:min(var(--sh),calc(var(--w)*1.5));height:min(var(--sh),calc(var(--w)*1.5))}.strip[data-shape=dots] i{border-radius:50%}.strip[data-shape=pills] i{border-radius:99px}
+.strip[data-glow=on] .ok{box-shadow:0 0 8px color-mix(in srgb,var(--c) 70%,transparent)}
+[data-flow=on][data-motion=on] .strip :is(.ok,.part){animation:hue calc(var(--fxs)*1.4) linear infinite;animation-delay:calc(var(--n)*var(--fxs)*-.05)}
+#s-strip{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:16px;overflow-x:auto}
 .streak{white-space:nowrap;color:var(--ink2)}.streak b{font-size:25px;line-height:1.1;font-weight:700;font-stretch:118%;color:var(--ink);font-variant-numeric:tabular-nums}
 .board .me td{background:var(--raise)}.under{margin-top:12px;font-size:14px;max-width:90ch}
 .steady{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}.steady .figures{margin:0 0 16px}.steady .chart{margin-top:18px}

@@ -12,24 +12,32 @@ function fanDefs() {
   document.body.prepend(sv("svg", { width: 0, height: 0, style: "position:absolute", "aria-hidden": "true" }, sv("defs", {},
     sv("linearGradient", { id: "steel", x1: 0, y1: 0, x2: 1, y2: 1 }, stop(0, "m1"), stop(1, "m2")),
     sv("linearGradient", { id: "blade", gradientUnits: "userSpaceOnUse", x1: 120, y1: 100, x2: 130, y2: 165 }, stop(0, "b1"), stop(.45, "b2"), stop(1, "b3")),
+    sv("linearGradient", { id: "shade", gradientUnits: "userSpaceOnUse", x1: 120, y1: 100, x2: 130, y2: 165 }, sv("stop", { offset: 0, "stop-color": "#fff", "stop-opacity": .22 }), sv("stop", { offset: .5, "stop-color": "#000", "stop-opacity": .05 }), sv("stop", { offset: 1, "stop-color": "#000", "stop-opacity": .5 })),
     sv("radialGradient", { id: "hub", cx: .35, cy: .3, r: .9 }, stop(0, "b3"), stop(1, "m3")))));
 }
 const layer = (cls, ...k) => sv("svg", { viewBox: "0 0 200 200", class: cls }, ...k);
 const blades = (n = 9) => Array.from({ length: n }, (_, i) => sv("g", { transform: `rotate(${i * 360 / n} 100 100)` }, sv("path", { d: BLADE, fill: "url(#blade)" }), sv("path", { d: EDGE, fill: "none", style: "stroke:var(--b1)", "stroke-width": 1.4, opacity: .8 })));
+// RGB blades: each blade takes its own place in the rig's three light colors, under a light shade so it keeps its shape.
+function glowBlades(n = 9, solid = false) {
+  return Array.from({ length: n }, (_, i) => {
+    const p = i / n * 3, a = Math.floor(p), color = solid ? "var(--h2)" : `color-mix(in oklab,var(--h${a + 1}),var(--h${(a + 1) % 3 + 1}) ${Math.round((p - a) * 100)}%)`;
+    return sv("g", { transform: `rotate(${i * 360 / n} 100 100)` }, sv("path", { d: BLADE, style: `fill:${color}` }), sv("path", { d: BLADE, fill: "url(#shade)" }), sv("path", { d: EDGE, fill: "none", stroke: "#fff", "stroke-width": 1.6, opacity: .6 }));
+  });
+}
 const TURN = [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], BACK = [{ transform: "rotate(0deg)" }, { transform: "rotate(-360deg)" }];
 // A line of light whose length follows the load. full: its whole length.
 function meter(shape, full) { shape.setAttribute("stroke-dasharray", full); shape.setAttribute("stroke-dashoffset", full); return k => shape.setAttribute("stroke-dashoffset", full * (1 - k)); }
 const lit = (id, extra) => ({ fill: "none", stroke: `url(#${id})`, "stroke-linecap": "round", class: "line", ...extra });
 
 const STYLES = {
-  fan(id) {
-    const C = 2 * Math.PI * 84, ring = sv("circle", { cx: 100, cy: 100, r: 84, transform: "rotate(-90 100 100)", ...lit(id, { "stroke-width": 5 }) }), b = layer("move", ...blades());
+  fan(id, look) {
+    const C = 2 * Math.PI * 84, ring = sv("circle", { cx: 100, cy: 100, r: 84, transform: "rotate(-90 100 100)", ...lit(id, { "stroke-width": 5 }) }), b = look.blades ? layer("move light rgb", ...glowBlades(9, look.fx === "solid")) : layer("move", ...blades());
     return { parts: [layer("metal", sv("rect", { x: 4, y: 4, width: 192, height: 192, rx: 22, fill: "url(#steel)" }), ...[[20, 20], [180, 20], [20, 180], [180, 180]].map(([x, y]) => sv("g", {}, sv("circle", { cx: x, cy: y, r: 7, style: "fill:var(--m3)" }), sv("path", { d: `M${x - 3.5} ${y - 3.5}l7 7m0 -7l-7 7`, style: "stroke:var(--b2)", "stroke-width": 1.8 }))), sv("circle", { cx: 100, cy: 100, r: 91, style: "fill:var(--m3)" })), b,
       layer("light", sv("circle", { cx: 100, cy: 100, r: 84, class: "halo", fill: "none", stroke: `url(#${id})`, "stroke-width": 16 }), ring), layer("metal", sv("circle", { cx: 100, cy: 100, r: 27, fill: "url(#hub)", style: "stroke:var(--b2)" }))],
       moves: [[b, TURN, 1000]], level: meter(ring, C), word: [100, 106, 17] };
   },
-  card(id) {
-    const a = layer("move", ...blades(7)), b = layer("move", ...blades(7)); a.style.cssText = "left:10%;top:31%;width:38%;height:38%"; b.style.cssText = "left:52%;top:31%;width:38%;height:38%";
+  card(id, look) {
+    const one = () => look.blades ? layer("move light rgb", ...glowBlades(7, look.fx === "solid")) : layer("move", ...blades(7)), a = one(), b = one(); a.style.cssText = "left:10%;top:31%;width:38%;height:38%"; b.style.cssText = "left:52%;top:31%;width:38%;height:38%";
     const strip = sv("path", { d: "M22 48H178", ...lit(id, { "stroke-width": 7 }) });
     return { parts: [layer("metal", sv("rect", { x: 4, y: 34, width: 192, height: 124, rx: 12, fill: "url(#steel)" }), sv("path", { d: "M30 158h84v12H30z", style: "fill:var(--b2)" }), sv("path", { d: "M36 160v8m8-8v8m8-8v8m8-8v8m8-8v8m8-8v8m8-8v8m8-8v8m8-8v8", style: "stroke:var(--m3)", "stroke-width": 3 }), sv("circle", { cx: 58, cy: 100, r: 42, style: "fill:var(--m3)" }), sv("circle", { cx: 142, cy: 100, r: 42, style: "fill:var(--m3)" })), a, b,
       layer("light", sv("path", { d: "M22 48H178", class: "halo", fill: "none", stroke: `url(#${id})`, "stroke-width": 20, "stroke-linecap": "round" }), strip), layer("metal", sv("circle", { cx: 58, cy: 100, r: 11, fill: "url(#hub)" }), sv("circle", { cx: 142, cy: 100, r: 11, fill: "url(#hub)" }))],
@@ -70,7 +78,7 @@ const STYLES = {
 };
 // label: a short word shown when there is no temperature. rig: the rig's name, so it can have its own look.
 function makeFan(label, rig = null, force = null) {
-  const look = force || Theme.look(rig), id = "lt" + ++vizCount, s = STYLES[look.viz](id), node = el("span", { class: "fan down", "data-viz": look.viz, "data-fx": look.fx, "aria-hidden": "true" });
+  const look = force || Theme.look(rig), id = "lt" + ++vizCount, s = STYLES[look.viz](id, look), node = el("span", { class: "fan down", "data-viz": look.viz, "data-fx": look.fx, "aria-hidden": "true" });
   if (look.lights) look.lights.forEach((c, i) => node.style.setProperty("--h" + (i + 1), c));
   const g = sv("linearGradient", { id, x1: 0, y1: 1, x2: look.viz === "card" ? 1 : .8, y2: 0, gradientUnits: "objectBoundingBox" }, ...[1, 2, 3].map((n, i) => sv("stop", { offset: i / 2, style: `stop-color:var(--${look.fx === "solid" ? "h2" : "h" + n})` })));
   // Straight lines have no height, so their gradient is measured on the drawing instead.

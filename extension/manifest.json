@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Rig Stats for Kryptex (unofficial)",
   "short_name": "Rig Stats",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "description": "Read-only view of your Kryptex rigs: status, hashrate, earnings, shares and payouts.",
   "minimum_chrome_version": "110",
   "permissions": [
