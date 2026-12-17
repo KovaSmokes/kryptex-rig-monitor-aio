@@ -4,6 +4,10 @@ globalThis.RIG_CONFIG = {
   // Shown at the top of the popup and dashboard.
   teamName: "Rig Stats",
 
+  // The look everyone starts with: Gunmetal, Magma, Glacier, Night drive, Greenhouse,
+  // Orbit, Daylight or Blackout. People can change it in the Studio tab.
+  theme: "Gunmetal",
+
   // Shows every rig on the Kryptex account this browser is signed in to at
   // kryptex.com. false turns that off and leaves only the accounts below.
   accountView: true,

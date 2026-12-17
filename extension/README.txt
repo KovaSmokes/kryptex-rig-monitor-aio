@@ -17,6 +17,11 @@ CHROME, EDGE OR BRAVE: this folder
 3. Sign in at kryptex.com in the same browser. The Kryptex desktop app's sign-in doesn't count.
 To hand out a preset copy, edit config.js first.
 
+STUDIO
+- The Studio tab changes the whole look: themes, colors, lighting effects, rig styles, layout and
+  your own background picture. Pick a rig in the preview to give just that one its own look.
+- Save your own themes there, or copy a theme code to share one.
+
 STREAKS AND DAILY EARNINGS
 - Kryptex has no daily history for account rigs, so Rig Stats records its own, starting today.
 - It checks every minute while the app is open (or, in Chrome, while Chrome is running).
@@ -30,5 +35,5 @@ GOOD TO KNOW
 - Anyone signed in to your Kryptex account in a browser can do
   what you can do there, which may include payouts. For people who only need to look, use a
   krx Mining Username with accountView set to false. That shows rigs and streaks, not earnings.
-- Temperature and power come from your Kryptex Hardware page. Fans on screen are not real fan speeds.
+- Temperature and power come from your Kryptex Hardware page. Movement on screen is not real fan speed.
 - If Kryptex asks to check your browser, open Kryptex once and come back (in the app: sign in again).

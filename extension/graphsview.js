@@ -20,7 +20,7 @@ const GraphsView = (() => {
     if (!shown) return; drawn = true;
     const list = names.map(n => withNow(rigs.find(r => r.worker === n) || { worker: n, days: [], steps: [], live: [] })), all = together(rigs), sum = [...now.values()];
     if (range === "live" && sum.length) { const add = k => { const v = sum.filter(x => x[k] !== null); return v.length ? v.reduce((t, x) => t + x[k], 0) : null; }, temps = sum.filter(x => x.temp !== null); all.live.push({ t: sum[0].t, rate: add("rate"), v: null, watts: add("watts"), temp: temps.length ? temps.reduce((t, x) => t + x.temp, 0) / temps.length : null }); }
-    const a = put(id("all"), all, 260, "var(--gold)", force); id("alltotal").textContent = (metric === "temp" && a.last !== null ? "Average " : "") + headline(a); id("caption").textContent = caption(a.unit);
+    const a = put(id("all"), all, 260, "var(--accent-text)", force); id("alltotal").textContent = (metric === "temp" && a.last !== null ? "Average " : "") + headline(a); id("caption").textContent = caption(a.unit);
     for (const [n, c] of cards) if (!names.includes(n)) { c.node.remove(); cards.delete(n); }
     for (const r of list) {
       let c = cards.get(r.worker);

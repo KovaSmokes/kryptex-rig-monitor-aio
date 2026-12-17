@@ -1,5 +1,8 @@
 "use strict";
 const $ = id => document.getElementById(id), main = $("main");
+let lastRows = [], repaint = null;
+// Redraws the rigs after a change of style.
+function restyle() { wallId = null; if (repaint) repaint(); else if (document.getElementById("idle")) $("hero").append(idle()); }
 let applyRigs = null, setBalance = () => {}, logCache = {}, seenAt = {};
 let S, acct, seq = 0, sort = { k: "worker", dir: 1 }, search = "", sampling = false, failed = false;
 const fans = new Map(); let wallId = null;
@@ -17,15 +20,15 @@ function drawWall(rows, a) {
   list.forEach((r, i) => {
     const k = workerKey(r); let f = fans.get(k);
     if (!f) {
-      const fan = makeFan(r.coin || (a.kind ? "" : a.coin.toUpperCase())), sub = el("em"), pay = el("em"), node = el("button", { class: "rig", onclick: () => openRig(f.row, a) });
+      const fan = makeFan(r.coin || (a.kind ? "" : a.coin.toUpperCase()), r.worker), sub = el("em", { class: "read" }), pay = el("em", { class: "pay" }), node = el("button", { class: "rig", onclick: () => openRig(f.row, a) });
       node.append(fan.node, el("strong", { title: r.worker }, r.worker), sub, pay); f = { fan, sub, pay, node }; fans.set(k, f);
     }
     const on = isOnline(r, S.offlineMinutes); f.row = r; f.node.classList.toggle("down", !on); f.sub.textContent = on ? reading(r) || "Running" : "Stopped";
     f.pay.textContent = S.showEarnings && r.daily !== null && on ? `${fmt.money(r.daily)} a day` : on && r.calc && S.showEarnings ? "Calculating pay" : "";
     if (wall.children[i] !== f.node) wall.insertBefore(f.node, wall.children[i] || null);
-    f.fan.set(on, r);
+    f.fan.node.style.setProperty("--i", i); f.fan.set(on, r);
   });
-  $("key").hidden = !n; $("key").textContent = rows.some(r => r.temp !== null) ? "Hotter rigs spin faster and fill more of the ring. The number is the temperature in °C. Pick a fan for details." : "A full ring and a fast fan mean a rig is at its 24-hour average or better. Pick a fan for details.";
+  $("key").hidden = !n; $("key").textContent = rows.some(r => r.temp !== null) ? "Hotter rigs move faster and light up more. The number is the temperature in °C. Pick a rig for details." : "Rigs at their 24-hour average or better move fastest and light up fully. Pick a rig for details.";
 }
 // Stopped rigs sit in their own folded section so they don't crowd the running ones.
 function drawOffline(list, a) {
@@ -65,7 +68,7 @@ async function drawBoard(body, a, rows) {
 let made = [];
 let redrawBoard = null;
 function openRig(r, a) {
-  const d = $("rig"), on = isOnline(r, S.offlineMinutes), fan = makeFan(r.coin || (a.kind ? "" : a.coin.toUpperCase())), e = S.showEarnings;
+  const d = $("rig"), on = isOnline(r, S.offlineMinutes), fan = makeFan(r.coin || (a.kind ? "" : a.coin.toUpperCase()), r.worker), e = S.showEarnings;
   const info = dl([["Temperature", r.temp === null ? null : Math.round(r.temp) + " °C"], ["Power", r.watts === null ? null : fmt.int(r.watts) + " W"], ["Hashrate, 30 min", fmt.hash(r.hashrate)], ["24 h average", fmt.hash(r.h24)], ["Estimated per day", e && r.daily !== null ? fmt.money(r.daily) : null], ["Estimated per month", e && r.monthly !== null ? fmt.money(r.monthly) : null],
     ["Valid shares", fmt.int(r.valid)], ["Stale shares", fmt.int(r.stale)], ["Invalid shares", fmt.int(r.invalid)], ["Last share", r.last_share ? fmt.ago(r.last_share) : null], ["Reward scheme", r.scheme ? String(r.scheme).toUpperCase() : null], ["Miner", r.agent], ["Server", r.region ? String(r.region).toUpperCase() : null]]);
   const host = a.kind || isUsername(a) ? null : el("div", {}, el("p", { class: "muted" }, "Loading…"));
@@ -82,7 +85,7 @@ function openRig(r, a) {
   if (host) fill(host, seq, () => api.workerChart(a, r.worker), x => chart(host, pts(x, "hashrate"), { format: fmt.hash, label: `Hashrate of ${r.worker}` }));
 }
 // Changes a figure in place, with a short glow when the number moves.
-function setFigure(b, text) { if (b.textContent === text) return; const first = b.textContent === "…"; b.textContent = text; if (!first && !matchMedia("(prefers-reduced-motion: reduce)").matches) b.animate([{ color: "#f3b950" }, { color: "#eef2f6" }], { duration: 1400, easing: "ease-out" }); }
+function setFigure(b, text) { if (b.textContent === text) return; const first = b.textContent === "…"; b.textContent = text; if (!first && !matchMedia("(prefers-reduced-motion: reduce)").matches) b.animate([{ color: getComputedStyle(b).getPropertyValue("--accent-text") }, { color: getComputedStyle(b).getPropertyValue("--ink") }], { duration: 1400, easing: "ease-out" }); }
 function say(text, ...act) { $("state").textContent = text; $("act").replaceChildren(...act.filter(Boolean)); }
 function sayRigs(rows) {
   const names = [...new Set(rows.map(r => r.worker))], up = new Set(rows.filter(r => isOnline(r, S.offlineMinutes)).map(r => r.worker)), down = names.filter(n => !up.has(n));
@@ -102,7 +105,7 @@ function reportButton() {
   } }, "Copy layout report");
 }
 function sayError(e) {
-  wallId = null; fans.clear(); $("wall").replaceChildren(); $("key").hidden = $("offline").hidden = true; applyRigs = null; $("figures").replaceChildren(); main.replaceChildren(); $("hero").append(idle()); 
+  wallId = null; fans.clear(); $("wall").replaceChildren(); $("key").hidden = $("offline").hidden = true; applyRigs = null; repaint = null; lastRows = []; $("figures").replaceChildren(); main.replaceChildren(); $("hero").append(idle()); 
   const sample = el("button", { onclick: () => { sampling = true; reload(); } }, "Look around with sample rigs");
   if (e.unread) return say(globalThis.desktop ? "Can't read your rigs yet" : "Open your Hardware page", el("p", { class: "muted" }, e.message + (globalThis.desktop ? "." : ", then come back here.")), el("div", { class: "go" }, globalThis.desktop ? "" : openButton(true), reportButton()));
   if (e.open) {
@@ -113,9 +116,9 @@ function sayError(e) {
   say("Can't load your rigs", el("p", { class: "muted" }, e.message + "."), el("div", { class: "go" }, el("button", { class: "primary", onclick: render }, "Try again"), sample));
 }
 
-function card(title, { wide, tools } = {}) {
+function card(title, { wide, tools, part } = {}) {
   const body = el("div", {}, el("p", { class: "muted" }, "Loading…"));
-  return { node: el("section", { class: "sec" + (wide ? " wide" : "") }, el("div", { class: "top" }, el("h2", {}, title), tools), body), body };
+  return { node: el("section", { class: "sec" + (wide ? " wide" : ""), "data-part": part }, el("div", { class: "top" }, el("h2", {}, title), tools), body), body };
 }
 // Each card loads on its own, so one failing endpoint never blanks the rest.
 async function fill(body, my, load, render) {
@@ -149,14 +152,14 @@ function render() {
 
   // Consistency: always shows everyone, even when the rest is narrowed to one rig.
   const by = el("select", { "aria-label": "Rank by" }, [["streak", "Longest streak"], ["uptime", "Most time running"], S.showEarnings && site ? ["pay", "Highest earnings"] : null].filter(Boolean).map(([v, t]) => el("option", { value: v, selected: v === rank }, t)));
-  const cb = put("Consistency", { wide: true, tools: by }); let all = [];
+  const cb = put("Consistency", { wide: true, part: "streaks", tools: by }); let all = [];
   redrawBoard = () => { if (my === seq && all.length && !cb.contains(document.activeElement)) drawBoard(cb, a, all); };
   by.onchange = () => { rank = by.value; drawBoard(cb, a, all); };
 
 
   // Workers
   const find = el("input", { type: "search", placeholder: "Find a rig", "aria-label": "Find a rig", value: search, oninput: e => { search = e.target.value; if (rows) drawWorkers(); } });
-  const wb = put(S.myRig ? "My rig" : "Every rig", { wide: true, tools: S.myRig ? null : find });
+  const wb = put(S.myRig ? "My rig" : "Every rig", { wide: true, part: "table", tools: S.myRig ? null : find });
   let rows = null, total = 0;
   function drawWorkers() {
     const q = search.trim().toLowerCase();
@@ -188,7 +191,7 @@ function render() {
     const apply = d => {
       all = d.rows; rows = mine(d.rows, S.myRig); total = d.count;
       if (!all.length) cb.replaceChildren(el("p", { class: "muted" }, "No rigs to rank yet."));
-      sayRigs(rows); drawWall(rows, a);
+      lastRows = rows; repaint = () => drawWall(rows, a); sayRigs(rows); drawWall(rows, a); Studio.live();
       const unlisted = (d.meta?.total || 0) - new Set(d.rows.map(r => r.worker)).size;
       if (unlisted > 0 && !S.myRig) $("act").append(el("p", { class: "muted" }, `Kryptex counts ${unlisted} more ${unlisted === 1 ? "PC" : "PCs"} as offline, but doesn't say which.`));
       const m = S.myRig ? null : d.meta, w = m?.watts ?? (rows.some(r => r.watts !== null) ? rows.reduce((t, r) => t + (r.watts || 0), 0) : null);
@@ -261,7 +264,7 @@ async function reload() {
   S = await loadSettings(); if (sampling) S.accounts = [SAMPLE]; $("sample").hidden = !sampling;
   document.title = S.teamName; $("team").textContent = S.teamName;
   acct = S.accounts.find(a => accountId(a) === S.selected) || S.accounts[0] || null;
-  $("account").hidden = !S.accounts.length; $("tabs").hidden = !acct?.kind; if (!acct?.kind) view("rigs");
+  $("account").hidden = !S.accounts.length; $("tabs").children[1].hidden = !acct?.kind; if (!acct?.kind && !$("graphsview").hidden) view("rigs");
   const kept = await chrome.storage.local.get(["daily", "seenAt"]); logCache = kept.daily || {}; seenAt = kept.seenAt || {};
   $("account").replaceChildren(...S.accounts.map(a => el("option", { value: accountId(a), selected: a === acct }, (a.name || fmt.short(a.address)) + (a.kind ? "" : ` (${a.coin.toUpperCase()})`))));
   $("myrig").value = S.myRig; $("offmin").value = S.offlineMinutes; $("alerts").checked = S.alerts;
@@ -298,13 +301,13 @@ $("rig").addEventListener("click", e => { if (e.target === $("rig")) $("rig").cl
 addEventListener("focus", () => { if (failed && !sampling) { failed = false; render(); } });
 if (globalThis.desktop) { desktop.onSignedIn(() => { if (!sampling) render(); }); $("signout").hidden = false; $("signout").onclick = async () => { await desktop.signOut(); await chrome.storage.local.set({ pageRigs: null }); render(); }; }
 function view(v) {
-  const g = v === "graphs"; $("rigsview").hidden = g; $("graphsview").hidden = !g; for (const b of $("tabs").children) b.setAttribute("aria-pressed", String(b.value === v)); GraphsView.show(g);
-  history.replaceState(null, "", g ? "#graphs" : location.pathname + location.search);
+  const g = v === "graphs"; $("rigsview").hidden = v !== "rigs"; $("graphsview").hidden = !g; $("studioview").hidden = v !== "studio"; for (const b of $("tabs").children) b.setAttribute("aria-pressed", String(b.value === v)); GraphsView.show(g); Studio.show(v === "studio");
+  history.replaceState(null, "", v !== "rigs" ? "#" + v : location.pathname + location.search);
 }
 for (const b of $("tabs").children) b.onclick = () => view(b.value);
-const tabAtStart = location.hash === "#graphs" ? "graphs" : "rigs";
+const tabAtStart = ["#graphs", "#studio"].includes(location.hash) ? location.hash.slice(1) : "rigs";
 fanDefs();
 api.index().then(d => $("coins").append(...Object.entries(d).map(([k, v]) => el("option", { value: k }, v.name || v.ticker || k)))).catch(() => {});
 // Refresh every 2 minutes, but only while someone is looking and not mid-task.
 setInterval(() => { if (!document.hidden && acct && !acct.kind && !failed && !$("rig").open && !main.contains(document.activeElement)) render(); }, 120000);
-reload().then(() => { if (acct?.kind) view(tabAtStart); });
+Theme.load().then(reload).then(() => { if (acct?.kind || tabAtStart === "studio") view(tabAtStart); });
