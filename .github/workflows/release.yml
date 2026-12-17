@@ -42,4 +42,16 @@ jobs:
           Compress-Archive -Path rig-stats -DestinationPath rig-stats-chrome.zip
       - if: steps.v.outputs.new == 'true'
         name: Publish
-        run: gh release create "v${{ steps.v.outputs.version }}" desktop/dist/RigStats.exe rig-stats-chrome.zip --title "Rig Stats ${{ steps.v.outputs.version }}" --target "$GITHUB_SHA" --generate-notes
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: gh release create "v$VERSION" desktop/dist/RigStats.exe rig-stats-chrome.zip --title "Rig Stats $VERSION" --target "$GITHUB_SHA" --generate-notes
+      # The first line of RELEASE_NOTES.md is the title and the rest is the description. It's only used for the version it names.
+      - name: Description
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          title=$(head -n 1 RELEASE_NOTES.md | tr -d '\r' | sed 's/^# *//')
+          case "$title" in
+            *"$VERSION"*) tail -n +2 RELEASE_NOTES.md > notes.md; gh release edit "v$VERSION" --title "$title" --notes-file notes.md ;;
+            *) echo "RELEASE_NOTES.md is for another version, so it was left out" ;;
+          esac
