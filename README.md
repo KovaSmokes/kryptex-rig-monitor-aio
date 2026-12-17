@@ -7,14 +7,25 @@ A live, read-only view of your Kryptex rigs: temperature, power, pay per day, gr
 - `RigStats.exe` is the Windows app. It opens Kryptex's own sign-in page, then only reads the rig list and balance.
 - `rig-stats-chrome.zip` is the extension for Chrome, Edge and Brave. Install steps are in its `README.txt`.
 
-## Putting out a new version
+## Updating
 
-1. Replace the changed files in this repo.
-2. Raise `version` in `extension/manifest.json`, for example from `2.8.0` to `2.8.1`.
-3. Rewrite `RELEASE_NOTES.md`. The first line is the title and must include the new version number.
+Delete the old version and download the new one from the [download page](https://kovasmokes.github.io/rig-stats/).
 
-GitHub builds both downloads and publishes the release in about 5 minutes. Progress is under the **Actions** tab. Everyone's app then shows that an update is out.
+- **Windows:** delete your old `RigStats.exe`, then download and open the new one. Your sign-in, streaks and themes stay on your PC.
+- **Chrome, Edge or Brave:** delete the old `rig-stats` folder and extract the new one in the same place. Then press the reload arrow on Rig Stats in `chrome://extensions`. Don't press **Remove** there, or your streaks and themes are erased.
 
-## Before you upload anything
+## Preview
 
-This repo is public. Never put a password, a wallet address, a Mining Username or `rig-stats-config.json` in it.
+These use sample rigs.
+
+**RGB fan blades**
+
+![Rig Stats with RGB fan blades in the Night drive theme](docs/images/rgb-blades.jpg)
+
+**Streak bar**
+
+![The consistency board with a colorful streak bar](docs/images/streak-bar.jpg)
+
+**Themes**
+
+![Six of the built-in themes](docs/images/themes.jpg)

@@ -18,9 +18,19 @@ Light up your fan blades and make the streak bar your own, both in the **Studio*
 
 Theme codes include all of this. Codes from 2.9 still work.
 
+## Preview
+
+![RGB fan blades in the Night drive theme](https://raw.githubusercontent.com/KovaSmokes/rig-stats/main/docs/images/rgb-blades.jpg)
+
+![The new streak bar](https://raw.githubusercontent.com/KovaSmokes/rig-stats/main/docs/images/streak-bar.jpg)
+
+![Six of the built-in themes](https://raw.githubusercontent.com/KovaSmokes/rig-stats/main/docs/images/themes.jpg)
+
 ## How to update
-- **Windows:** download `RigStats.exe` below and delete your old copy.
-- **Chrome, Edge or Brave:** download `rig-stats-chrome.zip`, extract it over your old `rig-stats` folder, then press the reload arrow on the extension. Keeping the same folder keeps your streaks and graphs.
+Delete the old version and download the new one below.
+
+- **Windows:** delete your old `RigStats.exe`, then download and open the new one. Your sign-in, streaks and themes stay on your PC.
+- **Chrome, Edge or Brave:** delete the old `rig-stats` folder and extract the new one in the same place. Then press the reload arrow on Rig Stats in `chrome://extensions`. Don't press **Remove** there, or your streaks and themes are erased.
 
 Windows may warn you because the app isn't signed with a paid certificate. Only download it from this page.
 

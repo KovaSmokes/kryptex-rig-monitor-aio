@@ -12,21 +12,23 @@ h1{font-size:clamp(40px,6vw,76px);line-height:1;font-weight:700;font-stretch:125
 .get{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.get a{padding:13px 22px;border-radius:5px;text-decoration:none;font-weight:600;border:1px solid var(--base);color:var(--ink)}.get a.main{background:var(--gold);border-color:var(--gold);color:#1b1406}.get a:hover{filter:brightness(1.1)}
 #rel{font-size:15px;margin-top:14px}
 img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
+.shots{columns:2;column-gap:28px;column-fill:balance;margin-top:28px}.shots figure{margin:0 0 24px;break-inside:avoid}.shots figcaption{color:var(--ink2);font-size:15px;margin-top:8px}
 .how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 56px;margin-top:64px}h2{font-size:24px;font-stretch:112%;font-weight:600;margin-bottom:12px}
 ol,ul{margin:0;padding-left:22px}li{margin:8px 0}footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);color:var(--ink2);font-size:15px}
 .fan{position:relative;width:100%;aspect-ratio:1;display:block}.fan svg{position:absolute;inset:0;width:100%;height:100%}.fan .blades{will-change:transform}
 .fan .ring{fill:none;stroke:url(#heat);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1)}.fan .glow{fill:none;stroke:url(#heat);stroke-width:16;opacity:.2}.fan text{font:600 17px Saira;text-anchor:middle;fill:var(--ink)}
-@media(max-width:820px){.hero,.how{grid-template-columns:minmax(0,1fr)}.hero{padding-top:36px}#fan{max-width:300px}}
+@media(max-width:820px){.hero,.how{grid-template-columns:minmax(0,1fr)}.shots{columns:1}.hero{padding-top:36px}#fan{max-width:300px}}
 </style></head><body><main>
 <section class="hero"><div><h1>See every rig, live</h1>
 <p>Temperature, power and pay for each of your Kryptex rigs as it changes, with graphs, totals, streaks and a Studio for making it look how you like. It only reads your stats and can't move money or change settings.</p>
 <div class="get"><a class="main" id="exe" href="https://github.com">Download for Windows</a><a id="zip" href="https://github.com">Chrome extension</a></div>
 <p id="rel" aria-live="polite"></p></div><div id="fan"></div></section>
 <img src="preview.png" width="1280" height="900" alt="Rig Stats showing sample rigs as spinning fans with temperatures, power and daily pay">
+<div class="shots"><figure><img src="images/rgb-blades.jpg" width="1400" height="980" loading="lazy" alt="RGB fan blades in the Night drive theme"><figcaption>RGB fan blades</figcaption></figure><figure><img src="images/streak-bar.jpg" width="1280" height="600" loading="lazy" alt="The consistency board with a colorful streak bar"><figcaption>Streak bar</figcaption></figure><figure><img src="images/themes.jpg" width="1400" height="1500" loading="lazy" alt="Six of the built-in themes"><figcaption>Six of the themes</figcaption></figure></div>
 <div class="how">
 <section><h2>Windows app</h2><ol><li>Download <b>RigStats.exe</b> and open it.</li><li>If Windows says it protected your PC, that's because the app isn't signed with a paid certificate. Check that you downloaded it from this page before choosing to run it.</li><li>Choose <b>Sign in</b>. The box shows Kryptex's own login page and closes once you're in.</li></ol></section>
 <section><h2>Chrome, Edge or Brave</h2><ol><li>Download the zip and extract it to a folder you'll keep.</li><li>Open <b>chrome://extensions</b> and turn on <b>Developer mode</b>.</li><li>Choose <b>Load unpacked</b> and pick the <b>rig-stats</b> folder.</li><li>Sign in at kryptex.com and leave its Hardware page open in a tab.</li></ol></section>
-<section><h2>Updating</h2><p>Rig Stats tells you when a new version is out. For Windows, download the new file and delete the old one. For Chrome, extract the new files over the old folder and press the reload arrow on the extension.</p></section>
+<section><h2>Updating</h2><p>Delete the old version and download the new one here. On Windows, your sign-in, streaks and themes stay on your PC. In Chrome, extract the new folder in the same place as the old one, then press the reload arrow on the extension. Don't press Remove, or your streaks and themes are erased.</p></section>
 <section><h2>Good to know</h2><ul><li>Pay is based on Kryptex's estimates, not your payouts.</li><li>Streaks and graphs start from the first time you open it, and each PC keeps its own.</li><li>Your sign-in stays on your PC. Only sign in on computers you trust.</li></ul></section>
 </div><footer>Unofficial. Not made by or connected to Kryptex. <a id="src" href="https://github.com">Source code</a></footer></main>
 <script>
