@@ -288,3 +288,4 @@ body.phone .keyrow{flex-direction:column;align-items:flex-start}
 .viewonly{display:inline-block;vertical-align:middle;margin-left:8px;font:500 13px var(--font);padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
 #waiting{background:var(--card);border-left:4px solid var(--gold);border-radius:var(--r);padding:12px 14px;margin:0 0 14px}#waiting b{display:block;margin-bottom:2px}
 body.web :is(#add,#own,#adderr,#signout,#shareopen,#account,#sample),body.web label.check:has(#alerts),body.web #tabs button[value=mine],body.web :is(#tv,#panel){display:none!important}
+.unofficial{font-size:12px;text-align:center;margin:28px auto 0;max-width:40em}body.phone .unofficial{margin-bottom:96px}

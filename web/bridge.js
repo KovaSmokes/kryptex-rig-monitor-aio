@@ -88,5 +88,10 @@
       catch { return { failed: true }; }
     },
   };
-  addEventListener("DOMContentLoaded", () => { document.body.classList.add("web"); banner(); });
+  addEventListener("DOMContentLoaded", () => {
+    document.body.classList.add("web"); banner();
+    // This page lives on a workers.dev address with "kryptex" in it, so say plainly whose it isn't.
+    const note = document.createElement("p"); note.className = "muted unofficial"; note.textContent = "Rig Stats is unofficial and isn't made by Kryptex. This page only shows numbers a PC shared, and never asks for a Kryptex sign-in.";
+    document.querySelector(".wrap")?.append(note);
+  });
 })();
