@@ -75,7 +75,7 @@ function drawWall(rows, a) {
     if (wall.children[i] !== f.node) wall.insertBefore(f.node, wall.children[i] || null);
     f.fan.node.style.setProperty("--i", i); f.fan.set(on, r);
   });
-  $("key").hidden = !n; $("key").textContent = rows.some(r => r.temp !== null) ? "Hotter rigs move faster and light up more. The number is the temperature in °C. Pick a rig for details." : "Rigs at their 24-hour average or better move fastest and light up fully. Pick a rig for details.";
+  $("key").hidden = !n; $("coinsw").hidden = !n || !S.showEarnings; coinSwitches(); $("key").textContent = rows.some(r => r.temp !== null) ? "Hotter rigs move faster and light up more. The number is the temperature in °C. Pick a rig for details." : "Rigs at their 24-hour average or better move fastest and light up fully. Pick a rig for details.";
 }
 // Stopped rigs sit in their own folded section so they don't crowd the running ones.
 function drawOffline(list, a) {
@@ -331,6 +331,10 @@ $("toggle").onclick = () => { const h = $("settings").hidden = !$("settings").hi
 $("myrig").onchange = async e => { await chrome.storage.local.set({ myRig: e.target.value.trim() }); reload(); };
 $("offmin").onchange = async e => { const v = Math.min(1440, Math.max(5, num(e.target.value) || 15)); await chrome.storage.local.set({ offlineMinutes: v }); reload(); };
 $("alerts").onchange = e => chrome.storage.local.set({ alerts: e.target.checked });
+// The coin animation has three switches (here, Settings and Studio) that share one setting, kept in the theme.
+function coinSwitches() { const on = Theme.get().cash; $("coinpops").checked = on; $("coinsw").setAttribute("aria-checked", String(on)); }
+function setCoins(on) { Theme.use({ ...Theme.get(), cash: on }); coinSwitches(); }
+$("coinpops").onchange = e => setCoins(e.target.checked); $("coinsw").onclick = () => setCoins(!Theme.get().cash);
 $("add").onsubmit = async e => {
   e.preventDefault();
   const a = { name: $("aname").value.trim(), coin: $("acoin").value.trim().toLowerCase(), address: cleanAddress($("aaddr").value) }, err = $("adderr"), b = e.submitter;

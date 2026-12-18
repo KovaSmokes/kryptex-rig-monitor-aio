@@ -141,7 +141,9 @@ function makeFan(label, rig = null, force = null) {
   // Money earned: coins burst out of the rig and the amount floats up, in the theme's accent color.
   function money(text) {
     if (!Theme.get().cash) return;
-    if (still) return void node.animate([{ filter: "brightness(1.5)" }, { filter: "brightness(1)" }], { duration: 700 });
+    // Coins follow Rig Stats' own switches (Coin pops, and Moving parts and effects in Studio), not the computer's
+    // reduce-motion setting, so they still show on PCs where Windows animations are turned off.
+    if (!Theme.get().motion) return void node.animate([{ filter: "brightness(1.5)" }, { filter: "brightness(1)" }], { duration: 700 });
     node.animate([{ transform: "scale(1)", filter: "none" }, { transform: "scale(1.06)", filter: "brightness(1.35) drop-shadow(0 0 10px var(--gold))", offset: .2 }, { transform: "scale(1)", filter: "none" }], { duration: 950, easing: "ease-out" });
     for (let i = 0; i < 7; i++) {
       const c = el("span", { class: "coin" }), a = (-90 + (i - 3) * 24 + (Math.random() - .5) * 10) * Math.PI / 180, d = 400 + Math.random() * 180, x = Math.cos(a) * d, y = Math.sin(a) * d;

@@ -245,3 +245,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none}
 /* Money animation: a rig earned another cent */
 .fan .coin{position:absolute;left:50%;top:50%;width:15%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:800 calc(var(--fan,180px)*.075) var(--font);color:var(--on-accent);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75),transparent 45%),var(--gold);border:2px solid color-mix(in srgb,var(--gold) 55%,#000);box-shadow:0 0 10px var(--gold);pointer-events:none;opacity:0;z-index:2}
 .fan .cashplus{position:absolute;left:50%;top:2%;font:800 clamp(13px,calc(var(--fan,180px)*.12),28px) var(--font);color:var(--gold);text-shadow:0 0 10px var(--gold),0 1px 2px #000;pointer-events:none;opacity:0;white-space:nowrap;z-index:3}
+.keyrow{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.coinsw{display:inline-flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border-radius:99px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font:500 14px var(--font);cursor:pointer}
+.coinsw .knob{position:relative;width:34px;height:20px;border-radius:99px;background:var(--line);transition:background .15s}
+.coinsw .knob::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--ink2);transition:left .15s,background .15s}
+.coinsw[aria-checked=true] .knob{background:var(--gold)}.coinsw[aria-checked=true] .knob::after{left:17px;background:#fff}
+.coinsw:focus-visible{outline:2px solid var(--gold);outline-offset:2px}

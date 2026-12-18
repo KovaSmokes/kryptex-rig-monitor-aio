@@ -1,27 +1,13 @@
-# Rig Stats 2.14.0: Money animation
-
-## New
-**Money animation**
-- Every 30 seconds, each running rig shows what it just earned: coins burst out of it and the amount floats up, like "+0.10¢"
-- It plays in every theme and every rig style, in the theme's own accent color
-- Each rig counts from its own pay per day, second by second, so faster rigs show bigger amounts
-- Rigs earning too little to show in 30 seconds keep adding up until there's at least 0.01¢, so you never see "+0.00¢"
-- Rigs start at different moments, so they don't all go off at once
-- Turn it on or off in Studio, under "For all rigs". It's on by default and saved with each theme
-
-**Kept honest**
-- Stopped rigs earn nothing, and time when the PC was asleep or Rig Stats was closed isn't counted
-- Once Rig Stats has watched your real balance for 6 hours, it compares the money that actually came in with Kryptex's estimate and scales the amounts to match. Payouts are skipped, and each account gets its own correction
-- The amounts are still estimates from Kryptex's pay per day. Your account balance is the exact figure
+# Rig Stats 2.14.1: Coin pops fix and switches
 
 ## Fixes
-- **Planet rigs** now have a full ring that passes in front of the planet, like Saturn's. How hard the rig is working shows in the glow around the planet
+- **Coins now show on every PC.** On computers where Windows animations are turned off (common on laptops, on battery saver and over TeamViewer or Remote Desktop), rigs only flickered instead of popping coins and showing what they earned. The coins now follow Rig Stats' own switches instead of that Windows setting
 
-## What each screen is for
-- **Money animation:** coins burst out of a rig in each of the 9 themes, with the amount it earned in the last 30 seconds.
-- **Studio, Money animation switch:** turn it on or off under "For all rigs".
-
-Screenshots are on the [download page](https://kovasmokes.github.io/kryptex-rig-monitor-aio/) and in the README.
+## New
+**Coin pops switch, right on the Rigs tab**
+- A "Coin pops" switch sits at the bottom right of the Rigs tab, under your rigs. Tap it to turn the coins on or off
+- The same switch is in Settings ("Coins pop out as rigs earn") and in Studio ("Money animation"). All three are one setting, so changing one changes the others
+- Amounts too small to show still wait until there's at least 0.01¢, so you never see "+0.00¢"
 
 ## How to update
 Delete the old version and download the new one below.
