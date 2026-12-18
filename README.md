@@ -36,6 +36,24 @@ Mine on this PC through the Kryptex app. Turn the CPU or the graphics card on or
 
 Live figures from Kryptex while this PC mines: hashrate, power, pay per day, accepted shares and your streak, then each device's coin, hashrate, temperature, power and fan. Switch a device off here to stop it alone. Stop mining pauses Kryptex until you start again. This PC also shows on the Rigs wall, in Consistency and in Every rig.
 
+**Succubus theme**
+
+![The Rigs tab in the Succubus theme, with each rig drawn as a winged heart](docs/images/succubus.jpg)
+
+The Succubus theme turns every rig into a heart. The number inside is the temperature, and the glowing outline fills up with how hard the rig is working. Hearts beat while rigs mine and go dim when they stop. Pick it in Studio, under Themes.
+
+**The four succubus hearts**
+
+![The Tribal, Bat, Flame and Tail hearts side by side](docs/images/succubus-hearts.jpg)
+
+Tribal, Bat, Flame and Tail hearts. The wings beat, the flames flicker and the tail circles while the rig mines. Give every rig the same heart or mix them.
+
+**Choosing a heart in Studio**
+
+![The Studio tab with the Succubus theme picked and the heart styles under Rigs](docs/images/succubus-studio.jpg)
+
+In Studio, pick Succubus under Themes, then a heart under Rigs. Leave Change on All rigs for every rig, or pick one rig to give it its own heart. The Preview shows the result straight away.
+
 **Market**
 
 ![The Market tab with a 1-minute Bitcoin candle chart and the coin list beside it](docs/images/market.jpg)

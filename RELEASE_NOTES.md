@@ -1,35 +1,27 @@
-# Rig Stats 2.12.0: AIO update
-
-All in one: watch every rig, check coin prices, and now mine on this PC through the Kryptex app, all from Rig Stats.
+# Rig Stats 2.13.0: Succubus theme
 
 ## New
-**Mine tab (Windows app)**
-- Start mining on this PC with one button. Rig Stats opens the Kryptex app if needed and starts it, so the PC mines as a normal Kryptex computer and shows on the Rigs wall like everyone else
-- Turn each graphics card and the processor on or off with a switch. These are the same as Kryptex's own switches
-- Integrated graphics are never used for mining. If Kryptex has them switched on, Start switches them off first
-- Live stats for each device, straight from Kryptex: coin, hashrate, temperature, power, fan, pay per day and shares, plus the rig's streak and a temperature graph
-- The rig is found from Kryptex's computer name, and you can choose its look right there
-- Stop pauses Kryptex until you start it again, like Pause in Kryptex's tray menu
-- Kryptex still picks the coins; to change coins, miners or overclocking, open Kryptex
+**Succubus theme**
+- A gothic theme in crimson and hot pink on black, with a deep red glow behind everything
+- Your rigs become succubus hearts: a layered heart with the temperature inside, and a glowing outline that fills up with how hard the rig is working
+- Pick it in Studio, under Themes
 
-**Rigs mining straight to Kryptex Pool**
-- Rigs that mine straight to Kryptex Pool with a miner of their own now show up with everyone else: on the Rigs wall, in Consistency and streaks, Every rig, Graphs and the totals. Rig Stats finds them using your Kryptex sign-in
-- Their pay per day is worked out from their hashrate, so it settles about half an hour after a rig starts
-- Kryptex app PCs aren't listed twice
+**Four succubus hearts to choose from**
+- **Tribal heart:** solid tribal wings that fade from black to red, horn spikes and hooked flourishes. The wings beat while the rig mines
+- **Bat heart:** wide bat wings and a spade-tipped tail hanging below
+- **Flame heart:** tribal flames that flicker around the heart
+- **Tail heart:** a spade-tipped tail that slowly circles the heart
+- The theme starts every rig on the Tribal heart. To change it, open Studio, then under **Rigs** pick a heart for all rigs, or choose one rig from the **Change** list and give it its own
+- The hearts are also rig styles, so they work with any theme, and you can mix them with fans or any other style
 
-## Fixes
-- The Every rig table keeps one tidy set of columns for your Kryptex account, so rig names no longer get squeezed onto several lines
+Every heart beats while its rig mines, and goes dim and still when the rig is offline. If motion is turned off in Settings, they stay still.
 
 ## What each screen is for
-- **Rigs:** every rig at a glance. Fans spin while a rig mines, and the ring follows its temperature. Totals across the top add up hashrate, power and pay. Click a rig for details, or use Wall display for a spare screen.
-- **Mine (Windows app):** switch the CPU or graphics card on or off, then press Start mining. Rig Stats opens Kryptex if it's closed. Pick this rig's look on the right. Use Show Kryptex to change coins, miners or overclocking.
-- **Mine, while mining:** live hashrate, power, pay per day, shares and streak, then each device's coin, temperature, power and fan. Stop mining pauses Kryptex until you start again.
-- **Market:** pick a coin and a time span, down to 1-minute candles. Drag the time axis to scroll, drag the price axis to stretch, and use the mouse wheel to zoom.
-- **Market, Customize:** choose one of three layouts, candles or a line, and the chart's colors. Saved for next time.
-- **Graphs:** pay per day over time, for everyone and for each rig. Hover a line to read any moment.
-- **Studio:** pick a theme and a style for each rig, and extras like RGB fan blades. Changes show straight away.
+- **Rigs wall with the Succubus theme:** each rig is a heart. The number inside is the temperature, and the glowing outline shows how hard the rig is working.
+- **The four hearts:** Tribal, Bat, Flame and Tail, side by side.
+- **Studio:** pick Succubus under Themes, then a heart under Rigs, for every rig or just one.
 
-Screenshots of each are on the [download page](https://kovasmokes.github.io/rig-stats/) and in the README.
+Screenshots are on the [download page](https://kovasmokes.github.io/rig-stats/) and in the README.
 
 ## How to update
 Delete the old version and download the new one below.

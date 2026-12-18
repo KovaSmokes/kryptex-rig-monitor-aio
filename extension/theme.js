@@ -1,7 +1,7 @@
 "use strict";
 // Themes: one plain object describes the whole look. Everything read from storage or a share code goes through clean().
 const THEME_LISTS = {
-  viz: { fan: "Fan", card: "Graphics card", reactor: "Reactor", gauge: "Gauge", tank: "Tank", crystal: "Crystal", bars: "Equalizer", planet: "Planet" },
+  viz: { fan: "Fan", card: "Graphics card", reactor: "Reactor", gauge: "Gauge", tank: "Tank", crystal: "Crystal", bars: "Equalizer", planet: "Planet", succubus: "Tribal heart", sbat: "Bat heart", sflame: "Flame heart", stail: "Tail heart" },
   fx: { temp: "Temperature", solid: "Solid", breathe: "Breathing", cycle: "Color cycle", wave: "Wave", spin: "Chase", react: "Reactive", off: "Lights off" },
   font: { saira: "Saira", wide: "Saira wide", system: "Windows", mono: "Monospace", serif: "Serif" },
   bg: { plain: "Plain", glow: "Glow", grid: "Grid", stripes: "Stripes", image: "My picture" },
@@ -24,6 +24,7 @@ const PRESETS = [BASE,
   { ...BASE, name: "Night drive", bg: "#1a1230", panel: "#271b45", text: "#f6edff", accent: "#ff7ac0", graph: "#5fe1ff", lights: ["#4de1ff", "#8b5cff", "#ff5fae"], viz: "bars", fx: "wave", blades: true, streak: { ...STREAK, paint: "lights" }, market: { ...MARKET, style: "area", up: "#4de1ff", down: "#ff5fae", avg: "#b08cff" }, back: "grid", font: "wide" },
   { ...BASE, name: "Greenhouse", bg: "#14201a", panel: "#1e2f26", text: "#ecf5ec", accent: "#b5dd6b", graph: "#7fd6a0", lights: ["#1f8f5f", "#7ccf5d", "#f0e27a"], viz: "crystal" },
   { ...BASE, name: "Orbit", bg: "#12151f", panel: "#1c2131", text: "#eef0fa", accent: "#ffd58a", graph: "#9bb4ff", lights: ["#4c5fd6", "#c86fae", "#ffb27a"], viz: "planet", fx: "cycle", back: "glow" },
+  { ...BASE, name: "Succubus", bg: "#0e0508", panel: "#1b0a10", text: "#fbe9ee", accent: "#ff2d55", graph: "#ff6f9a", lights: ["#6e0014", "#e5143c", "#ff7aa2"], viz: "succubus", fx: "breathe", glow: 8, back: "glow", corners: 3, streak: { ...STREAK, kept: "#e5143c", part: "#8a1a34", miss: "#3a1820", glow: true }, market: { ...MARKET, up: "#ff9ab8", down: "#b0102e", avg: "#f4d0da" } },
   { ...BASE, name: "Daylight", bg: "#eef1f4", panel: "#ffffff", text: "#1b232c", accent: "#1f5fd0", graph: "#1f6fe0", lights: ["#2f7bea", "#8a4fd0", "#e08a12"], viz: "gauge", market: { ...MARKET, up: "#0b8f62", down: "#d23445", avg: "#1f5fd0" } },
   { ...BASE, name: "Blackout", bg: "#000000", panel: "#141414", text: "#f2f2f2", accent: "#ffffff", graph: "#d0d0d0", lights: ["#6f6f6f", "#b8b8b8", "#ffffff"], viz: "card", fx: "solid", corners: 0 },
 ];

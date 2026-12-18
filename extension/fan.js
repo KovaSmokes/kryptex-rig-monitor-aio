@@ -75,7 +75,44 @@ const STYLES = {
     return { parts: [layer("metal", sv("circle", { cx: 100, cy: 100, r: 88, fill: "none", style: "stroke:var(--dull)" })), belt, layer("light", sv("circle", { cx: 100, cy: 100, r: 64, class: "halo", fill: `url(#${id})` }), sv("circle", { cx: 100, cy: 100, r: 54, fill: `url(#${id})` })), layer("metal", sv("path", { d: "M100 46a54 54 0 0 1 0 108a70 70 0 0 0 0-108z", fill: "#000", opacity: .28 }), sv("circle", { cx: 100, cy: 100, r: 26, fill: "#000", opacity: .42 })), moon],
       moves: [[moon, TURN, 6500]], level: meter(ring, C), word: [100, 107, 21] };
   },
+  // Succubus hearts: one layered heart whose glowing outline follows the load, dressed four ways.
+  succubus: id => devilHeart(id, "tribal"),
+  sbat: id => devilHeart(id, "bat"),
+  sflame: id => devilHeart(id, "flame"),
+  stail: id => devilHeart(id, "tail"),
 };
+function devilHeart(id, kind) {
+  const both = (d, a) => [sv("path", { d, ...a }), sv("path", { d, transform: "translate(200 0) scale(-1 1)", ...a })];
+  const HEART = "M0 27C-20 11 -30 1 -30 -11C-30 -21 -22 -27 -14 -27C-8 -27 -3 -23 0 -18C3 -23 8 -27 14 -27C22 -27 30 -21 30 -11C30 1 20 11 0 27Z";
+  const cy = kind === "tail" ? 98 : 106, heart = (k, a) => sv("path", { d: HEART, transform: `translate(100 ${cy}) scale(${k})`, ...a });
+  const dark = id + "w", fill = { fill: `url(#${dark})` }, tint = sv("defs", {}, sv("linearGradient", { id: dark, gradientUnits: "userSpaceOnUse", x1: 92, y1: 110, x2: 4, y2: 60 }, sv("stop", { offset: 0, style: "stop-color:var(--h2)" }), sv("stop", { offset: .55, style: "stop-color:var(--h1)" }), sv("stop", { offset: 1, "stop-color": "#050002" })));
+  const line = heart(1, { ...lit(id, { "stroke-width": 3.4, "stroke-linejoin": "round" }), pathLength: 100 });
+  const beat = layer("light", heart(1, { class: "halo", fill: "none", stroke: `url(#${id})`, "stroke-width": 12 }), line, heart(.56, { fill: "none", stroke: `url(#${id})`, "stroke-width": 2.6, opacity: .9 }));
+  const core = [heart(1.32, fill), heart(1.32, { fill: "none", stroke: "#000", "stroke-width": 1, opacity: .5 }), heart(.9, { style: "fill:var(--m3)" })];
+  const pulse = [beat, [{ transform: "scale(1)" }, { transform: "scale(1.05)" }, { transform: "scale(1)" }, { transform: "scale(1.03)" }, { transform: "scale(1)" }], 1400, "ease-out"];
+  const flap = n => [n, [{ transform: "scaleX(1)" }, { transform: "scaleX(.88) translateY(1%)" }, { transform: "scaleX(1)" }], 2600, "ease-in-out"];
+  const spade = (x, y) => sv("path", { d: `M${x} ${y}c6 5 14 9 10 15c-3 3 -7 1 -10 6c-3 -5 -7 -3 -10 -6c-4 -6 4 -10 10 -15z`, fill: `url(#${id})` });
+  const word = [100, cy + 4, 17];
+  if (kind === "tribal") {
+    const wings = layer("move", tint, ...both("M86 98C68 74 40 62 2 64C22 74 36 84 44 98C32 100 22 110 18 124C30 114 42 112 54 116C46 124 44 136 48 150C54 136 62 126 74 122C72 130 74 140 80 146C82 134 86 126 92 120Z", fill), ...both("M90 140C78 146 70 158 70 176C78 162 86 156 96 154C94 162 96 170 100 178C102 166 102 156 100 146Z", fill));
+    return { parts: [wings, layer("metal", tint, ...both("M86 76C84 64 78 54 70 46C84 48 94 58 95 74Z", fill), ...core), beat], moves: [flap(wings), pulse], level: meter(line, 100), word };
+  }
+  if (kind === "bat") {
+    const wings = layer("move", tint, ...both("M80 100C68 78 44 56 4 48C10 62 10 76 6 90C16 86 26 90 30 102C38 96 48 98 54 108C60 102 70 104 76 114Z", fill), ...both("M80 100L6 90M78 104L30 102M78 108L54 108", { fill: "none", stroke: "#000", "stroke-width": 1.6, opacity: .45 }));
+    const tail = layer("light", sv("path", { d: "M100 142C100 160 116 166 122 176", ...lit(id, { "stroke-width": 3.5 }) }), spade(124, 176));
+    return { parts: [wings, layer("metal", tint, ...both("M88 78C86 70 84 64 80 58C90 60 95 66 96 76Z", fill), ...core), tail, beat], moves: [flap(wings), pulse], level: meter(line, 100), word };
+  }
+  if (kind === "flame") {
+    const flames = layer("move", tint, ...both("M82 134C62 128 50 110 54 88C56 74 66 66 64 48C76 58 80 72 76 88C82 80 86 74 86 62C96 76 96 92 90 108C96 104 98 98 98 92C102 110 96 126 82 134Z", fill), ...both("M70 70C60 58 60 44 66 30C68 44 76 52 82 60Z", fill), sv("path", { d: "M100 76C90 64 92 48 100 34C108 48 110 64 100 76Z", ...fill }));
+    flames.style.transformOrigin = "50% 80%";
+    const hooks = layer("metal", tint, ...both("M88 140C74 146 66 160 66 176C74 162 84 156 96 154Z", fill));
+    return { parts: [flames, hooks, layer("metal", tint, ...core), beat], moves: [[flames, [{ transform: "scaleY(1)" }, { transform: "scaleY(1.06) scaleX(.97)" }, { transform: "scaleY(.98)" }, { transform: "scaleY(1.04)" }, { transform: "scaleY(1)" }], 1700, "ease-in-out"], pulse], level: meter(line, 100), word };
+  }
+  // tail: a spade-tipped tail loops round the heart.
+  const loop = layer("move light", sv("path", { d: "M100 134C64 168 18 140 24 98C30 56 82 36 124 50C154 60 174 86 168 116", ...lit(id, { "stroke-width": 4 }) }), sv("path", { d: "M100 134C64 168 18 140 24 98C30 56 82 36 124 50C154 60 174 86 168 116", class: "halo", fill: "none", stroke: `url(#${id})`, "stroke-width": 12, "stroke-linecap": "round" }), spade(168, 114));
+  const small = layer("move", tint, ...both("M78 88C64 74 46 70 30 74C42 78 50 84 54 92C46 94 40 100 38 108C48 102 58 102 66 106C64 112 66 118 70 122C74 112 78 104 84 100Z", fill));
+  return { parts: [loop, small, layer("metal", tint, ...both("M86 68C84 58 80 50 74 44C86 46 94 54 95 66Z", fill), ...core), beat], moves: [[loop, TURN, 14000], flap(small), pulse], level: meter(line, 100), word };
+}
 // label: a short word shown when there is no temperature. rig: the rig's name, so it can have its own look.
 function makeFan(label, rig = null, force = null) {
   const look = force || Theme.look(rig), id = "lt" + ++vizCount, s = STYLES[look.viz](id, look), node = el("span", { class: "fan down", "data-viz": look.viz, "data-fx": look.fx, "aria-hidden": "true" });
