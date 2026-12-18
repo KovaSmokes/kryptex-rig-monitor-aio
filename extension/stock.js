@@ -46,6 +46,7 @@ function stockChart(host, points, { range = "day", height = null, format, label,
     const x = i => L + band * (i - a + .5), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B), first = vis[0].o, last = vis[vis.length - 1].c, rising = last >= first;
     geo = { a, b, band, x, y, lo, hi };
     s.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    requestAnimationFrame(place);
     s.setAttribute("aria-label", `${label}. Now ${format(list[N - 1].c)}. Showing ${span} of ${N} ${line ? "points" : "candles"}, high ${format(Math.max(...vis.map(c => c.h)))}, low ${format(Math.min(...vis.map(c => c.l)))}. Arrow keys read each point, plus and minus zoom, Home and End jump to the ends.`);
     const kid = (n, ...k) => (n.append(...k), n); // svg() takes text, not children
     base.replaceChildren(kid(svg("defs", {}), kid(svg("clipPath", { id: id + "c" }), svg("rect", { x: L, y: 0, width: W - L - R, height: H - B })), kid(svg("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1 }), svg("stop", { offset: 0, style: `stop-color:var(--${rising ? "up" : "down"});stop-opacity:.32` }), svg("stop", { offset: 1, style: `stop-color:var(--${rising ? "up" : "down"});stop-opacity:0` }))));
@@ -172,7 +173,40 @@ function stockChart(host, points, { range = "day", height = null, format, label,
     else if (e.key === "Home") { e.preventDefault(); back = N - span; save(); paint(); move(0); } else if (e.key === "End") { e.preventDefault(); back = 0; save(); paint(); move(N - 1); }
     else if (e.key === "0") { e.preventDefault(); span = N; back = 0; fix = null; save(); paint(); }
   });
-  s.append(base, over); host.replaceChildren(s, legend, tools);
+  // The price strip (right) and the time strip (bottom) are separate touch areas laid over the chart, so a finger
+  // on them stretches the chart instead of fighting with the page or the chart's own drag.
+  // Price strip: drag up or down to stretch or squeeze prices. Time strip: drag sideways for wider or narrower candles.
+  // Double-tap or double-click either one to reset it.
+  const grip = (kind, label) => el("div", { class: "sgrip " + kind, role: "presentation", title: label });
+  const gp = grip("price", "Drag up or down to stretch prices. Double-click to reset."), gt = grip("time", "Drag sideways for wider or narrower candles. Double-click to reset.");
+  function place() {
+    if (!s.isConnected) return;
+    const r = s.getBoundingClientRect(), hr = host.getBoundingClientRect(), kx = r.width / W, ky = r.height / H, x0 = r.left - hr.left, y0 = r.top - hr.top;
+    Object.assign(gp.style, { left: x0 + (W - R) * kx + "px", top: y0 + T * ky + "px", width: R * kx + "px", height: (H - B - T) * ky + "px" });
+    Object.assign(gt.style, { left: x0 + L * kx + "px", top: y0 + (H - B - 6) * ky + "px", width: (W - L - R) * kx + "px", height: (B + 6) * ky + "px" });
+  }
+  for (const [g, kind] of [[gp, "price"], [gt, "time"]]) {
+    let d = null;
+    g.addEventListener("pointerdown", e => { if (e.button) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY, range: range0(), span, way: e.pointerType === "touch" ? null : "go" }; g.setPointerCapture(e.pointerId); clear(); });
+    g.addEventListener("pointermove", e => {
+      if (!d || d.id !== e.pointerId) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.way && Math.hypot(dx, dy) > 6) d.way = kind === "price" || Math.abs(dx) > Math.abs(dy) ? "go" : "page";
+      if (d.way !== "go") return;
+      e.preventDefault(); g.classList.add("on");
+      if (kind === "price") scaleY(Math.exp(dy * H / s.getBoundingClientRect().height * .006), d.range); // drag down: squeeze, up: stretch
+      else scaleX(Math.exp(-dx * W / s.getBoundingClientRect().width * .006), d.span);                     // drag right: wider candles
+    });
+    const end = () => { d = null; g.classList.remove("on"); };
+    g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
+    g.addEventListener("dblclick", () => { if (kind === "price") fix = null; else { span = N; back = 0; } save(); paint(); });
+    g.addEventListener("wheel", e => { e.preventDefault(); const f = e.deltaY > 0 ? 1.15 : 1 / 1.15; kind === "price" ? scaleY(f) : scaleX(f); }, { passive: false });
+    for (const t of ["selectstart", "contextmenu", "dragstart"]) g.addEventListener(t, e => e.preventDefault());
+  }
+  if (getComputedStyle(host).position === "static") host.style.position = "relative";
+  const refit = () => { if (!s.isConnected) return removeEventListener("resize", refit); requestAnimationFrame(place); };
+  addEventListener("resize", refit, { passive: true });
+  s.append(base, over); host.replaceChildren(s, legend, tools, gp, gt);
   let tween = 0;
   host._stock = { key, style: JSON.stringify(m), svg: s, set(nl) {
     // Keep the zoom: the same number of candles, still pinned to the newest unless panned back.
