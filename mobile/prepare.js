@@ -10,6 +10,8 @@ fs.copyFileSync(path.join(__dirname, "phone.js"), path.join(www, "phone.js"));
 const dash = path.join(www, "dashboard.html");
 let html = fs.readFileSync(dash, "utf8");
 if (!html.includes('<script src="config.js">')) throw new Error("dashboard.html changed: config.js not found");
+// Draw under the phone's status bar and home bar, and keep the top bar and tabs clear of them (see style.css).
+html = html.replace(/<meta name="viewport" content="([^"]*)">/, (m, c) => `<meta name="viewport" content="${c.includes("viewport-fit") ? c : c + ", viewport-fit=cover"}">`);
 html = html.replace('<script src="config.js">', '<script src="cordova.js"></script><script src="phone.js"></script><script src="config.js">');
 fs.writeFileSync(dash, html); fs.renameSync(dash, path.join(www, "index.html"));
 const p = path.join(__dirname, "package.json"), pkg = JSON.parse(fs.readFileSync(p, "utf8")); pkg.version = version; fs.writeFileSync(p, JSON.stringify(pkg, null, 1) + "\n");

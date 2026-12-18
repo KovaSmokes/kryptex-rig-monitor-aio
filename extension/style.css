@@ -263,7 +263,7 @@ body.panel #exit{min-height:48px;font-size:16px;padding:0 18px}
 @media (orientation:landscape){body.panel .figures{display:flex;flex-wrap:wrap;gap:10px 40px}}
 /* Phone app: stat viewer with a tab bar at the bottom */
 body.phone #tabs button[value=mine],body.phone :is(#tv,#panel){display:none}
-body.phone header{display:grid;grid-template-columns:1fr auto auto;gap:8px 10px;align-items:center;padding:12px 0 8px}
+body.phone header{display:grid;grid-template-columns:1fr auto auto;gap:8px 10px;align-items:center;padding:max(12px,env(safe-area-inset-top)) 0 8px}
 body.phone header h1{font-size:20px;margin:0}
 body.phone #updated{grid-column:1/-1;order:5;font-size:13px}
 body.phone #account{grid-column:1/-1;order:4;min-height:40px}
