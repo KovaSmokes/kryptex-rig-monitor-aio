@@ -16,36 +16,64 @@ Delete the old version and download the new one from the [download page](https:/
 
 ## Preview
 
-These use sample rigs.
+These use sample rigs. The Mine tab is in the Windows app.
 
 **Rigs**
 
 ![The Rigs tab with sample rigs shown as fans, and totals across the top](docs/images/rigs.jpg)
 
+Every rig on your account at a glance. Each fan spins while the rig mines, and its ring and color follow the temperature. The totals across the top add up hashrate, power and pay per day. Click a rig to open its details, or use Wall display to fill a spare screen.
+
+**Mine, before you start (Windows app)**
+
+![The Mine tab before mining, with switches for the CPU and graphics card, the rig's look picker, and the Kryptex app status](docs/images/mine-ready.jpg)
+
+Mine on this PC through the Kryptex app. Turn the CPU or the graphics card on or off with its switch (the same switches Kryptex has), then press Start mining. Rig Stats opens Kryptex for you if it's closed. Integrated graphics are never used and aren't listed. Pick how this rig looks on the right, and change coins, miners or overclocking in Kryptex with Show Kryptex.
+
+**Mine, while mining (Windows app)**
+
+![The Mine tab while mining, with hashrate, power, pay per day, each device's stats and a temperature graph](docs/images/mine.jpg)
+
+Live figures from Kryptex while this PC mines: hashrate, power, pay per day, accepted shares and your streak, then each device's coin, hashrate, temperature, power and fan. Switch a device off here to stop it alone. Stop mining pauses Kryptex until you start again. This PC also shows on the Rigs wall, in Consistency and in Every rig.
+
 **Market**
 
 ![The Market tab with a 1-minute Bitcoin candle chart and the coin list beside it](docs/images/market.jpg)
+
+Live coin prices. Pick a coin from the list and a time span above the chart, down to 1-minute candles. Drag the time axis to scroll, drag the price axis to stretch prices, and use the mouse wheel to zoom, just like TradingView.
 
 **Customizing the Market chart**
 
 ![The Market tab's Customize panel, with layout, chart style and colors](docs/images/market-customize.jpg)
 
+Open Customize on the Market tab to choose one of three layouts, candles or a line, and the chart's colors. Your choices are saved for next time.
+
 **Graphs**
 
 ![The Graphs tab with pay per day for everyone and for each rig](docs/images/graphs.jpg)
+
+Pay per day over time, for everyone together and for each rig. Hover a line to read any moment. Graphs start from the first time you open Rig Stats on that PC.
 
 **Studio**
 
 ![The Studio tab with themes and rig styles](docs/images/studio.jpg)
 
+Make Rig Stats look how you like. Pick a theme, then a style for each rig (fan, graphics card, gauge, tank and more), and turn on extras like RGB fan blades. Changes show straight away.
+
 **RGB fan blades**
 
 ![Rig Stats with RGB fan blades in the Night drive theme](docs/images/rgb-blades.jpg)
+
+An extra you can turn on in Studio. The blades light up and cycle through colors while a rig mines.
 
 **Streak bar**
 
 ![The consistency board with a colorful streak bar](docs/images/streak-bar.jpg)
 
+The consistency board counts how many days in a row each rig has mined. The longer the streak, the further the bar fills.
+
 **Themes**
 
 ![Six of the built-in themes](docs/images/themes.jpg)
+
+Six of the built-in themes. Choose one in Studio, or make your own from any of them.

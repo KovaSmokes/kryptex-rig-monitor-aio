@@ -60,3 +60,11 @@ function pageReport(source) {
   out.push(html.slice(i, i + 9000).replace(/\s+/g, " ").replace(/\b([\w:@.-]+)="([^"]*)"/g, (m, a, v) => a === "class" ? m : `${a}="${mask(v).slice(0, 60)}"`).replace(/>([^<]+)</g, (m, t) => `>${mask(t)}<`));
   return out.join("\n\n");
 }
+
+// The account's mining username (krx...), from the Kryptex profile page. Looked for next to its label only,
+// so lookalike text elsewhere on the page is ignored.
+function miningName(html) {
+  const text = String(html).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
+  const at = text.search(/mining\s*user\s*name/i), near = at < 0 ? "" : text.slice(at, at + 600), m = near.match(/\bkrx[a-z0-9]{3,30}\b/i);
+  return m ? m[0] : null;
+}

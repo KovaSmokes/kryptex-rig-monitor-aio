@@ -1,10 +1,10 @@
 "use strict";
 const { app, BrowserWindow, ipcMain, session, shell, Menu, dialog } = require("electron");
-const fs = require("fs"), path = require("path"), vm = require("vm");
+const fs = require("fs"), path = require("path"), vm = require("vm"), kryptex = require("./kryptex");
 
 // Public 1-minute price candles for the Market chart: these exact addresses and nothing else, never with the Kryptex sign-in.
 const MINUTES = [["https://api.binance.com", "/api/v3/klines"], ["https://api.kraken.com", "/0/public/OHLC"], ["https://api.gateio.ws", "/api/v4/spot/candlesticks"]];
-const SITE = "https://www.kryptex.com", POOL = "https://pool.kryptex.com", HARDWARE = "/site/hardware", BALANCE = "/site/dashboard";
+const SITE = "https://www.kryptex.com", POOL = "https://pool.kryptex.com", HARDWARE = "/site/hardware", BALANCE = "/site/dashboard", PROFILE = "/site/profile";
 // The one GitHub page the update notice may open.
 const RELEASES = (() => { const m = fs.readFileSync(path.join(__dirname, "ui/build.js"), "utf8").match(/repo: "([\w.-]+\/[\w.-]+)"/); return m ? `https://github.com/${m[1]}/releases/latest` : null; })();
 // The released app takes no launch options: they could open a debugger or redirect its traffic.
@@ -28,7 +28,7 @@ function allowed(d) {
   if (d.resourceType === "mainFrame") return u.origin === SITE && (isSignIn(p) || (p === HARDWARE && alive(viewer) && d.webContentsId === viewer.webContents.id));
   if (!kryptex) return true; // Parts of the sign-in page, such as a CAPTCHA. Kryptex's cookie is never sent there.
   if (!read) return u.origin === SITE && isSignIn(p);
-  if (/(^|\/)site(\/|$)/i.test(p)) return u.origin === SITE && (p === HARDWARE || p === BALANCE);
+  if (/(^|\/)site(\/|$)/i.test(p)) return u.origin === SITE && (p === HARDWARE || p === BALANCE || p === PROFILE);
   return true;
 }
 function guard(ses) {
@@ -39,7 +39,7 @@ function guard(ses) {
 
 // ---- Reading the stats. Only finished numbers leave this process, never the page or the cookie.
 const box = vm.createContext({ Intl, URL, console: {}, chrome: {}, setTimeout, clearTimeout, AbortController });
-vm.runInContext(["lib.js", "hardware.js"].map(f => fs.readFileSync(path.join(__dirname, "ui", f), "utf8")).join(";\n") + ";\nglobalThis.read = { readComputers, parseHardware, parseBalance, normalize, pageReport, trusted };", box);
+vm.runInContext(["lib.js", "hardware.js"].map(f => fs.readFileSync(path.join(__dirname, "ui", f), "utf8")).join(";\n") + ";\nglobalThis.read = { readComputers, parseHardware, parseBalance, normalize, pageReport, trusted, miningName };", box);
 const tidy = o => JSON.parse(JSON.stringify(o));
 async function page(p) {
   let r, html;
@@ -137,6 +137,12 @@ function config() {
   try { const c = JSON.parse(fs.readFileSync(path.join(dir, "rig-stats-config.json"), "utf8").replace(/^\uFEFF/, "")); return c && typeof c === "object" ? c : {}; } catch { return {}; }
 }
 
+// ---- The account's mining username, read from its profile page, so rigs mining straight to Kryptex Pool can be listed. The page never sees the sign-in.
+async function miningUser() {
+  const p = await page(PROFILE); if (p.error) return { error: p.error };
+  const user = box.read.miningName(p.html); if (user) save({ mineUser: user });
+  return user ? { user } : { error: "Couldn't find the mining username on the Kryptex profile page" };
+}
 const ours = e => alive(win) && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame;
 const handle = (name, fn) => ipcMain.handle(name, (e, ...a) => { if (!ours(e)) throw new Error("denied"); return fn(...a); });
 const prefs = () => ({ preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: !app.isPackaged, backgroundThrottling: false });
@@ -152,6 +158,10 @@ app.whenReady().then(() => {
   handle("balance", async () => { const p = await page(BALANCE); return p.error ? p : tidy(box.read.parseBalance(p.html)); });
   handle("report", async () => { const p = await page(HARDWARE); return p.error ? p.error : box.read.pageReport(p.html); });
   handle("focus", () => { if (win.isMinimized()) win.restore(); win.focus(); });
+  handle("mining-user", miningUser);
+  // The Mine tab: start, pause and switch devices in the Kryptex app on this PC (see kryptex.js). The page can only name a listed device.
+  handle("kx-state", () => kryptex.state()); handle("kx-start", () => kryptex.start()); handle("kx-stop", () => kryptex.stop()); handle("kx-show", () => kryptex.show());
+  handle("kx-device", (id, on) => kryptex.setDevice(id, on));
   // Public pool data only. It goes through a separate session that has no Kryptex sign-in.
   handle("get", async u => {
     const url = new URL(u), minutes = MINUTES.some(([o, p]) => url.origin === o && url.pathname === p);
@@ -161,7 +171,7 @@ app.whenReady().then(() => {
   win = ownWindow({ width: 1320, height: 900, title: "Rig Stats" });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (RELEASES && url === RELEASES) shell.openExternal(url);
-    else if (url.startsWith(POOL + "/")) shell.openExternal(url);
+    else if (url.startsWith(POOL + "/") || url === SITE + "/") shell.openExternal(url);
     return { action: "deny" };
   });
   win.on("closed", () => { win = null; app.exit(0); });

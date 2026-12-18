@@ -1,33 +1,35 @@
-# Rig Stats 2.11.0: Market update
+# Rig Stats 2.12.0: AIO update
 
-Track Bitcoin and the other coins you mine, right inside Rig Stats. Open the new **Market** tab.
+All in one: watch every rig, check coin prices, and now mine on this PC through the Kryptex app, all from Rig Stats.
 
 ## New
+**Mine tab (Windows app)**
+- Start mining on this PC with one button. Rig Stats opens the Kryptex app if needed and starts it, so the PC mines as a normal Kryptex computer and shows on the Rigs wall like everyone else
+- Turn each graphics card and the processor on or off with a switch. These are the same as Kryptex's own switches
+- Integrated graphics are never used for mining. If Kryptex has them switched on, Start switches them off first
+- Live stats for each device, straight from Kryptex: coin, hashrate, temperature, power, fan, pay per day and shares, plus the rig's streak and a temperature graph
+- The rig is found from Kryptex's computer name, and you can choose its look right there
+- Stop pauses Kryptex until you start it again, like Pause in Kryptex's tray menu
+- Kryptex still picks the coins; to change coins, miners or overclocking, open Kryptex
 
-**Market tab**
-- Live prices for every coin Kryptex Pool supports, in US dollars, in a list you can scroll and search
-- Press the star on any coin to add it to **Favorites**. Favorites start with Bitcoin plus the coins your rigs mine
-- A large stock-style chart for the past day, week, month or year, with open, high, low and close for each point
-- **Minutes**: 1-minute candles for the last 2 hours, for 18 of the coins, updated every 5 seconds. Candles glide to their new price as it changes. Each PC uses whichever of Binance, Kraken or Gate.io works where you are. Coins those exchanges don't list, like Pearl and Quantus, keep Day, Week, Month and Year from Kryptex
-- **Move around the chart like TradingView**: scroll to zoom, drag to look back, double-click to fit. Grab the price scale on the right to stretch or squeeze it, and the time scale at the bottom to make candles wider or narrower. A crosshair shows the price and time, and the top left shows open, high, low and close
-- High, low, market value, block reward and how much is mined each day
-- What your account balance is worth at today's Bitcoin price
-- Price alerts for any coin: get a notification when it goes above or below a price you choose
-
-**Customize it right in the Market tab**
-Press **Customize** in the Market tab. The options open beside the chart, so you see every change as you make it.
-- Pick a layout: **Sidebar with cards**, **Sidebar with list** (the new default) or **Top list**, where the coins sit above the chart
-- 4 chart styles: Candles, Bars, Line and Area
-- Ready-made colors, including a blue and orange set that's easier to tell apart for colorblind people and one that uses your theme's lights. You can also pick your own up, down and average line colors
-- An average line over 7, 14 or 30 points, a price grid, a last-price marker and hollow candles, each of which you can turn on or off
-- Small, medium or large chart, and fewer or more candles
-- Small charts in the coin list and the coin details, each shown or hidden
-
-It all saves with your theme and is included in theme codes.
+**Rigs mining straight to Kryptex Pool**
+- Rigs that mine straight to Kryptex Pool with a miner of their own now show up with everyone else: on the Rigs wall, in Consistency and streaks, Every rig, Graphs and the totals. Rig Stats finds them using your Kryptex sign-in
+- Their pay per day is worked out from their hashrate, so it settles about half an hour after a rig starts
+- Kryptex app PCs aren't listed twice
 
 ## Fixes
-- Color pickers no longer close while you drag them
-- Very small prices, like Nexa's, are shortened in the coin list the way exchanges show them ($0.0₆4422). Point at one to see the full price
+- The Every rig table keeps one tidy set of columns for your Kryptex account, so rig names no longer get squeezed onto several lines
+
+## What each screen is for
+- **Rigs:** every rig at a glance. Fans spin while a rig mines, and the ring follows its temperature. Totals across the top add up hashrate, power and pay. Click a rig for details, or use Wall display for a spare screen.
+- **Mine (Windows app):** switch the CPU or graphics card on or off, then press Start mining. Rig Stats opens Kryptex if it's closed. Pick this rig's look on the right. Use Show Kryptex to change coins, miners or overclocking.
+- **Mine, while mining:** live hashrate, power, pay per day, shares and streak, then each device's coin, temperature, power and fan. Stop mining pauses Kryptex until you start again.
+- **Market:** pick a coin and a time span, down to 1-minute candles. Drag the time axis to scroll, drag the price axis to stretch, and use the mouse wheel to zoom.
+- **Market, Customize:** choose one of three layouts, candles or a line, and the chart's colors. Saved for next time.
+- **Graphs:** pay per day over time, for everyone and for each rig. Hover a line to read any moment.
+- **Studio:** pick a theme and a style for each rig, and extras like RGB fan blades. Changes show straight away.
+
+Screenshots of each are on the [download page](https://kovasmokes.github.io/rig-stats/) and in the README.
 
 ## How to update
 Delete the old version and download the new one below.

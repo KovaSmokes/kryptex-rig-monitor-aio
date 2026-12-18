@@ -5,4 +5,6 @@ contextBridge.exposeInMainWorld("desktop", {
   account: () => ipc.invoke("account"), balance: () => ipc.invoke("balance"), report: () => ipc.invoke("report"),
   signIn: () => ipc.invoke("sign-in"), signOut: () => ipc.invoke("sign-out"), focus: () => ipc.invoke("focus"),
   live: () => ipc.invoke("live"), onSignedIn: f => { ipc.on("signed-in", () => f()); },
+  miningUser: () => ipc.invoke("mining-user"),
+  kryptex: { state: () => ipc.invoke("kx-state"), start: () => ipc.invoke("kx-start"), stop: () => ipc.invoke("kx-stop"), show: () => ipc.invoke("kx-show"), device: (id, on) => ipc.invoke("kx-device", id, on) },
 });

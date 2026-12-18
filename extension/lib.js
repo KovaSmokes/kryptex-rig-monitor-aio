@@ -78,24 +78,65 @@ async function accountRigs() {
     const r = await desktop.account(), { daily = {} } = await chrome.storage.local.get("daily");
     if (r.error) throw Object.assign(new Error(r.error), { open: r.open });
     if (!r.rows.length && !r.pool.length && r.meta.total) throw Object.assign(new Error("Kryptex lists your PCs but Rig Stats can't read them yet"), { unread: true });
-    return finish(r, r.pool, daily);
+    return finish(r, plusPool(r.pool, await poolRigs().catch(() => [])), daily);
   }
   const { pageRigs, daily = {} } = await chrome.storage.local.get(["pageRigs", "daily"]), open = pageRigs && Date.now() - pageRigs.t < 10 * 60000 ? pageRigs : null;
   let html, pool = [], problem = null;
-  try { html = await getPage("/site/hardware"); } catch (e) { if (open && trusted(open)) return finish(open, [], daily); throw e; }
+  try { html = await getPage("/site/hardware"); } catch (e) { if (open && trusted(open)) return finish(open, await poolRigs().catch(() => []), daily); throw e; }
   try { pool = parseHardware(html).map(normalize); } catch (e) { problem = e; }
   const direct = readComputers(html), pcs = trusted(direct) ? direct : open && trusted(open) ? { rows: open.rows, meta: { ...open.meta, ...(direct.meta.total ? { total: direct.meta.total, online: direct.meta.online } : {}) } } : { rows: [], meta: direct.meta };
   if (!pcs.rows.length && !pool.length) {
     if (pcs.meta.total) throw Object.assign(new Error("Kryptex lists your computers but Rig Stats can't read them yet. Open the Hardware page and leave it open in a tab"), { open: true, unread: true });
     if (problem) throw problem;
   }
-  return finish(pcs, pool, daily);
+  return finish(pcs, plusPool(pool, await poolRigs().catch(() => [])), daily);
 }
+// ---- Rigs that mine straight to Kryptex Pool under this account's mining username, with a miner of their own.
+// Kryptex app PCs mine through the pool too, under coded names like v2592936e4. They're already listed as computers, so they're skipped.
+const POOL_COINS = ["prl", "qtc", "erg", "etc", "ethw", "rvn", "xel", "xmr"], appWorker = n => /^v[0-9a-f]{9}$/i.test(String(n || ""));
+let poolUser = { at: 0, name: null }, poolLists = { at: 0, key: "", rows: [] };
+const poolNet = new Map();
+async function miningUserName() {
+  if (Date.now() - poolUser.at < 30 * 60000) return poolUser.name;
+  poolUser.at = Date.now();
+  try {
+    if (globalThis.desktop) { const r = await desktop.miningUser(); if (r?.user) poolUser.name = r.user; }
+    else { const n = miningName(await getPage("/site/profile")); if (n) poolUser.name = n; }
+  } catch { /* keep the last one */ }
+  return poolUser.name;
+}
+// Pay per day from a hashrate, using the coin's network numbers on Kryptex Pool and its price.
+async function coinNet(c) {
+  const k = poolNet.get(c); if (k && Date.now() - k.at < 5 * 60000) return k;
+  const [info, prices] = await Promise.all([getJSON(`/${enc(c)}/api/v1/pool/info`), api.price(c, "day")]);
+  const v = { at: Date.now(), net: num(info.net_hashrate), time: num(info.block_time), reward: num(info.block_reward), fee: num(info.fee) || 0, price: num(prices.at(-1)?.price) };
+  poolNet.set(c, v); return v;
+}
+const perDayFrom = (rate, n) => rate && n && n.net && n.time && n.reward && n.price ? rate / n.net * (86400 / n.time) * n.reward * (1 - n.fee) * n.price : null;
+async function poolRigs() {
+  const user = await miningUserName(); if (!user) return [];
+  if (poolLists.key === user && Date.now() - poolLists.at < 50000) return poolLists.rows;
+  const lists = await Promise.all(POOL_COINS.map(c => getJSON(`/${enc(c)}/api/v3/miner/workers/${enc(user)}`).then(d => (Array.isArray(d.results) ? d.results : []).map(w => ({ ...w, coin: c }))).catch(() => [])));
+  const by = new Map();
+  for (const w of lists.flat()) {
+    if (appWorker(w.worker) || !String(w.worker || "").trim()) continue;
+    const n = await coinNet(w.coin).catch(() => null), day = perDayFrom(num(w.avg_hashrate_30m), n);
+    const r = normalize({ ...w, profit_daily: day, profit_monthly: day === null ? null : day * 30.4 }), had = by.get(r.worker);
+    r.pool = true;
+    if (!had) { by.set(r.worker, r); continue; }
+    // One rig mining two coins (graphics card and processor) shows once, with both coins' pay.
+    const main = (r.daily || 0) > (had.daily || 0) ? r : had, other = main === r ? had : r;
+    by.set(r.worker, { ...main, flag: !!(main.flag || other.flag), daily: (main.daily || 0) + (other.daily || 0) || main.daily, monthly: (main.monthly || 0) + (other.monthly || 0) || main.monthly, valid: (main.valid || 0) + (other.valid || 0) });
+  }
+  poolLists = { at: Date.now(), key: user, rows: [...by.values()] };
+  return poolLists.rows;
+}
+const plusPool = (pool, extra) => { const names = new Set(pool.map(r => r.worker)); return [...pool, ...extra.filter(r => !names.has(r.worker))]; };
 let lastPool = [];
 async function finish(pcs, pool, daily) {
   lastPool = pool;
   if (pcs.meta.sign && pcs.meta.sign !== fmt.sign) { fmt.sign = pcs.meta.sign; await chrome.storage.local.set({ sign: fmt.sign }); }
-  const rows = [...pcs.rows, ...pool], names = new Set(rows.map(r => r.worker)), week = new Set(lastDays(7));
+  const pcNames = new Set(pcs.rows.map(r => r.worker)), rows = [...pcs.rows, ...pool.filter(r => !pcNames.has(r.worker))], names = new Set(rows.map(r => r.worker)), week = new Set(lastDays(7));
   // Kryptex can leave stopped PCs out of its list. Keep showing the ones seen running in the last week.
   if (pcs.rows.length) for (const [n, l] of Object.entries(daily[accountId(ACCOUNT)] || {})) if (!names.has(n) && Object.keys(l).some(k => week.has(k) && l[k][1] > 0)) rows.push(normalize({ name: n, is_online: false }));
   return { count: rows.length, rows, meta: pcs.rows.length ? pcs.meta : null };
@@ -324,5 +365,5 @@ function el(tag, props, ...kids) {
 }
 const openKryptex = () => globalThis.desktop ? null : el("a", { href: SITE + "/site/hardware", target: "_blank", rel: "noreferrer" }, "Open Kryptex");
 function errorBox(e) { return el("p", { class: "err" }, e.message + ". ", e.open ? openKryptex() : null); }
-const reading = r => r.hashrate !== null ? fmt.hash(r.hashrate) : [r.temp === null ? null : Math.round(r.temp) + " °C", r.watts === null ? null : Math.round(r.watts) + " W"].filter(Boolean).join(", ");
+const reading = r => r.temp === null && r.watts === null && r.hashrate !== null ? fmt.hash(r.hashrate) : [r.temp === null ? null : Math.round(r.temp) + " °C", r.watts === null ? null : Math.round(r.watts) + " W"].filter(Boolean).join(", ");
 function statusTag(on) { return el("span", { class: "status " + (on ? "on" : "off") }, el("i", { "aria-hidden": "true" }, on ? "●" : "▲"), on ? "Online" : "Offline"); }

@@ -2,7 +2,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src https://api.github.com https://pool.kryptex.com https://www.kryptex.com https://api.binance.com https://api.kraken.com https://api.gateio.ws; object-src 'none'">
 <title>Rig Stats</title><link rel="stylesheet" href="style.css">
 <body><div class="wrap">
-<header><h1 id="team"></h1><div id="tabs" class="seg" role="group" aria-label="Section"><button type="button" value="rigs" aria-pressed="true">Rigs</button><button type="button" value="graphs" aria-pressed="false">Graphs</button><button type="button" value="market" aria-pressed="false">Market</button><button type="button" value="studio" aria-pressed="false">Studio</button></div><span id="updated" class="muted" role="status"></span>
+<header><h1 id="team"></h1><div id="tabs" class="seg" role="group" aria-label="Section"><button type="button" value="rigs" aria-pressed="true">Rigs</button><button type="button" value="graphs" aria-pressed="false">Graphs</button><button type="button" value="market" aria-pressed="false">Market</button><button type="button" value="studio" aria-pressed="false">Studio</button><button type="button" value="mine" aria-pressed="false">Mine</button></div><span id="updated" class="muted" role="status"></span>
 <select id="account" aria-label="Account"></select><button id="refresh">Refresh</button><button id="tv">Wall display</button><button id="toggle" aria-expanded="false" aria-controls="settings">Settings</button></header>
 <div id="update" class="bar" role="status" hidden></div>
 <div id="sample" hidden><span>These are sample rigs, not yours.</span><button id="unsample">Show my rigs</button></div>
@@ -22,6 +22,7 @@
 <main id="main"></main></div>
 <section id="marketview" class="market" hidden aria-label="Market"></section>
 <section id="studioview" class="studio" hidden aria-label="Studio"></section>
+<section id="mineview" class="mtab" hidden aria-label="Mine"></section>
 <section id="graphsview" hidden aria-label="Graphs"><div id="g-pick"></div>
 <div class="head all"><h2>Everyone</h2><b id="g-alltotal"></b></div><p id="g-caption" class="muted"></p><div id="g-all"></div>
 <div id="g-owns" class="owns"></div>
@@ -29,4 +30,4 @@
 <p class="muted under">Pay is worked out from Kryptex's estimates, starting from the first check.</p></section></div><button id="exit">Leave wall display</button>
 <dialog id="g-big" aria-labelledby="g-bigname"><div class="head all"><h2 id="g-bigname"></h2><b id="g-bigtotal"></b></div><div id="g-bigpick"></div><div id="g-biggraph"></div><form method="dialog"><button>Close</button></form></dialog>
 <dialog id="rig" aria-labelledby="rigname"></dialog>
-<script src="config.js"></script><script src="platform.js"></script><script src="lib.js"></script><script src="hardware.js"></script><script src="theme.js"></script><script src="fan.js"></script><script src="charts.js"></script><script src="graph.js"></script><script src="graphsview.js"></script><script src="studio.js"></script><script src="stock.js"></script><script src="market.js"></script><script src="live.js"></script><script src="dashboard.js"></script><script src="build.js"></script><script src="update.js"></script><script src="desktop-poll.js"></script></body></html>
+<script src="config.js"></script><script src="platform.js"></script><script src="lib.js"></script><script src="hardware.js"></script><script src="theme.js"></script><script src="fan.js"></script><script src="charts.js"></script><script src="graph.js"></script><script src="graphsview.js"></script><script src="studio.js"></script><script src="stock.js"></script><script src="market.js"></script><script src="mineview.js"></script><script src="live.js"></script><script src="dashboard.js"></script><script src="build.js"></script><script src="update.js"></script><script src="desktop-poll.js"></script></body></html>

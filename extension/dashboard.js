@@ -172,7 +172,9 @@ function render() {
     const view = rows.filter(r => a.kind && !q && !S.myRig ? isOnline(r, S.offlineMinutes) : S.myRig || !q || String(r.worker).toLowerCase().includes(q)).sort((x, y) => { const p = val[sort.k](x), z = val[sort.k](y); return (p < z ? -1 : p > z ? 1 : 0) * sort.dir; });
     if (!view.length) return wb.replaceChildren(el("p", { class: "muted" }, S.myRig ? `No worker named "${S.myRig}" on this wallet. Check the name in Settings.` : rows.length ? (q ? "No rig matches that search." : "Nothing is running right now.") : "No workers have mined to this wallet recently."));
     const cols = [["worker", "Rig"], ["status", "Status"], ["coin", "Coin"], ["scheme", "Scheme"], ["temp", "Temperature", "num"], ["watts", "Power", "num"], ["hashrate", "Hashrate, 30 min", "num"], ["h24", "24 h average", "num"], ["daily", "Per day", "num"], ["monthly", "Per month", "num"], ["valid", "Valid / stale / invalid", "num"], ["last_share", "Last share", "num"], ["agent", "Miner"]]
-      .filter(([k]) => ["worker", "status"].includes(k) || ((S.showEarnings || !["daily", "monthly"].includes(k)) && rows.some(r => r[k] !== null && r[k] !== "")));
+      .filter(([k]) => a.kind === "account" ? ["worker", "status", "temp", "watts", "hashrate", "daily", "monthly"].includes(k) && (S.showEarnings || !["daily", "monthly"].includes(k)) && (k !== "hashrate" || rows.some(r => r.hashrate !== null)) : ["worker", "status"].includes(k) || ((S.showEarnings || !["daily", "monthly"].includes(k)) && rows.some(r => r[k] !== null && r[k] !== "")))
+      // A Kryptex account mixes app PCs and pool rigs, so it keeps one short set of columns for both.
+      .map(c => a.kind === "account" && c[0] === "hashrate" ? ["hashrate", "Hashrate", "num"] : c);
     const tb = el("tbody");
     for (const r of view) {
       const cell = {
@@ -305,11 +307,11 @@ $("rig").addEventListener("click", e => { if (e.target === $("rig")) $("rig").cl
 addEventListener("focus", () => { if (failed && !sampling) { failed = false; render(); } });
 if (globalThis.desktop) { desktop.onSignedIn(() => { if (!sampling) render(); }); $("signout").hidden = false; $("signout").onclick = async () => { await desktop.signOut(); await chrome.storage.local.set({ pageRigs: null }); render(); }; }
 function view(v) {
-  const g = v === "graphs"; $("rigsview").hidden = v !== "rigs"; $("graphsview").hidden = !g; $("studioview").hidden = v !== "studio"; $("marketview").hidden = v !== "market"; for (const b of $("tabs").children) b.setAttribute("aria-pressed", String(b.value === v)); GraphsView.show(g); Studio.show(v === "studio"); Market.show(v === "market");
+  const g = v === "graphs"; $("rigsview").hidden = v !== "rigs"; $("graphsview").hidden = !g; $("studioview").hidden = v !== "studio"; $("marketview").hidden = v !== "market"; $("mineview").hidden = v !== "mine"; for (const b of $("tabs").children) b.setAttribute("aria-pressed", String(b.value === v)); GraphsView.show(g); Studio.show(v === "studio"); Market.show(v === "market"); MineView.show(v === "mine");
   history.replaceState(null, "", v !== "rigs" ? "#" + v : location.pathname + location.search);
 }
 for (const b of $("tabs").children) b.onclick = () => view(b.value);
-const tabAtStart = ["#graphs", "#studio", "#market"].includes(location.hash) ? location.hash.slice(1) : "rigs";
+const tabAtStart = ["#graphs", "#studio", "#market", "#mine"].includes(location.hash) ? location.hash.slice(1) : "rigs";
 fanDefs();
 api.index().then(d => $("coins").append(...Object.entries(d).map(([k, v]) => el("option", { value: k }, v.name || v.ticker || k)))).catch(() => {});
 // Refresh every 2 minutes, but only while someone is looking and not mid-task.
