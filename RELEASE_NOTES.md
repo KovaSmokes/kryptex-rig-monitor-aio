@@ -21,7 +21,7 @@
 - **Money animation:** coins burst out of a rig in each of the 9 themes, with the amount it earned in the last 30 seconds.
 - **Studio, Money animation switch:** turn it on or off under "For all rigs".
 
-Screenshots are on the [download page](https://kovasmokes.github.io/rig-stats/) and in the README.
+Screenshots are on the [download page](https://kovasmokes.github.io/kryptex-rig-monitor-aio/) and in the README.
 
 ## How to update
 Delete the old version and download the new one below.

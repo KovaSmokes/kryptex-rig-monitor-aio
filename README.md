@@ -1,9 +1,9 @@
-<h1 align="center">Rig Stats</h1>
-<p align="center"><b>Every Kryptex rig you run. Live, on one screen.</b></p>
+<h1 align="center">Kryptex Rig Monitor - AIO</h1>
+<p align="center"><b>Every Kryptex rig you run. Live, on one screen.</b><br>Unofficial. The app is called Rig Stats.</p>
 
-<p align="center"><a href="https://kovasmokes.github.io/rig-stats/"><img src="docs/media/teaser.gif" width="720" alt="Rig Stats: the rigs wall spinning live, coins popping out as rigs earn, then the Magma, Night drive, Succubus, Glacier and Orbit themes"></a></p>
+<p align="center"><a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/"><img src="docs/media/teaser.gif" width="720" alt="Rig Stats: the rigs wall spinning live, coins popping out as rigs earn, then the Magma, Night drive, Succubus, Glacier and Orbit themes"></a></p>
 
-<p align="center"><a href="https://kovasmokes.github.io/rig-stats/"><b>Download Rig Stats</b></a> · <a href="https://kovasmokes.github.io/rig-stats/media/trailer.mp4">Watch the 44-second trailer</a> · <a href="../../releases/latest">Latest release</a></p>
+<p align="center"><a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/"><b>Download Rig Stats</b></a> · <a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/media/trailer.mp4">Watch the 44-second trailer</a> · <a href="../../releases/latest">Latest release</a></p>
 
 A free, read-only wall of every rig on your Kryptex account: live temperature, power and pay, a money animation as rigs earn, nine themes, live coin prices, graphs, streaks and a Mine tab. Not made by or connected to Kryptex.
 
@@ -12,7 +12,7 @@ A free, read-only wall of every rig on your Kryptex account: live temperature, p
 
 ## Updating
 
-Delete the old version and download the new one from the [download page](https://kovasmokes.github.io/rig-stats/).
+Delete the old version and download the new one from the [download page](https://kovasmokes.github.io/kryptex-rig-monitor-aio/).
 
 - **Windows:** delete your old `RigStats.exe`, then download and open the new one. Your sign-in, streaks and themes stay on your PC.
 - **Chrome, Edge or Brave:** delete the old `rig-stats` folder and extract the new one in the same place. Then press the reload arrow on Rig Stats in `chrome://extensions`. Don't press **Remove** there, or your streaks and themes are erased.
