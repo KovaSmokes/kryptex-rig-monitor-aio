@@ -1,9 +1,9 @@
 "use strict";
-// Share to phones, in the Windows app's Settings: a switch, the name shown on the link page, the link and its QR code.
+// Share to phones, in the Windows app's Settings: a switch, the link and its QR code.
 // The main process holds the link's key and does the sending (desktop/share.js); this page only shows it.
 const Sharing = (() => {
   const sh = globalThis.desktop?.share, box = document.getElementById("sharebox"), open = document.getElementById("shareopen");
-  let st = null, typing = 0;
+  let st = null;
   async function refresh() { st = await sh.state(); if (open) open.hidden = !st.server; if (box.open) draw(); return st; }
   const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? `${s} ${s === 1 ? "second" : "seconds"} ago` : fmt.ago(t); };
   function draw() {
@@ -11,11 +11,9 @@ const Sharing = (() => {
     const sw = el("button", { class: "coinsw", type: "button", role: "switch", "aria-checked": String(on), "data-k": "sw", onclick: async () => { st = await sh.set(!on); draw(); if (!on) { send(true); chrome.storage.local.set({ poke: Date.now() }); } } }, el("span", { class: "knob" }), on ? "Sharing is on" : "Sharing is off");
     const parts = [el("div", {}, el("h2", { id: "sharetitle" }, "Share to phones"), el("p", { class: "muted lead" }, "Your rigs, live, on any phone through a private link. Phones can only look.")), el("div", {}, sw)];
     if (on) {
-      const name = el("input", { value: st.name, placeholder: "Kova's rigs", maxlength: 40, "data-k": "name", oninput: e => { clearTimeout(typing); typing = setTimeout(() => sh.name(e.target.value).then(x => { st = x; send(false); }), 600); } });
       const copy = el("button", { type: "button", "data-k": "copy", onclick: async e => { try { await navigator.clipboard.writeText(st.url); e.currentTarget.textContent = "Copied"; } catch { e.currentTarget.textContent = "Couldn't copy"; } } }, "Copy link");
       const renew = el("button", { type: "button", "data-k": "new", onclick: async () => { if (!confirm("Make a new link? The old link stops working, so phones using it will need the new one.")) return; st = await sh.renew(); draw(); send(true); } }, "Make a new link");
-      parts.push(el("label", {}, "Name on the link page", name),
-        el("div", { class: "lnk" }, el("div", { class: "qr" }, st.qr ? el("img", { src: st.qr, alt: "QR code for the link" }) : null),
+      parts.push(el("div", { class: "lnk" }, el("div", { class: "qr" }, st.qr ? el("img", { src: st.qr, alt: "QR code for the link" }) : null),
           el("div", { style: "flex:1;min-width:220px" }, el("span", { class: "muted" }, "Scan with a phone camera, or send the link"), el("div", { class: "url" }, st.url), el("div", { class: "btns" }, copy, renew), el("p", { class: "muted", style: "margin:10px 0 0" }, "A new link stops the old one working."))),
         el("p", { class: "sent" + (st.err ? " bad" : ""), role: "status" }, st.err || (st.at ? `Sent to the link ${ago(st.at)}` : "Sending the first numbers…")));
     }

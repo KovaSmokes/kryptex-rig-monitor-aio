@@ -15,8 +15,7 @@
   const keep = () => { try { localStorage.setItem(LOCAL, JSON.stringify(mine)); } catch { /* kept for this visit only */ } };
 
   // ---- The link
-  let got = null, state = id ? "loading" : "none", lastT = 0, cachedName = "";
-  try { cachedName = localStorage.getItem(LOCAL + ":name:" + id) || ""; } catch { /* none */ }
+  let got = null, state = id ? "loading" : "none", lastT = 0;
   const waiters = [], signed = [];
   async function pull() {
     if (!id) return;
@@ -25,7 +24,6 @@
     if (!r.ok) { if (state === "loading") state = "offline"; return done(); }
     let d; try { d = await r.json(); } catch { return done(); }
     const fresh = d.t !== lastT, before = state; got = d; lastT = d.t; state = "ok";
-    name(d.name);
     if (fresh && before === "ok") globalThis.chrome?.storage?.local.set({ daily: 0 }); // Tell Graphs and streaks there's new history.
     if (before !== "ok" && before !== "loading") signed.forEach(f => f()); // Back from waiting: draw everything again.
     banner(); done();
@@ -36,11 +34,6 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
   pull();
 
-  function name(n) {
-    if (!n) return; try { localStorage.setItem(LOCAL + ":name:" + id, n); } catch { /* not kept */ }
-    if (globalThis.RIG_CONFIG) globalThis.RIG_CONFIG.teamName = n;
-    const h = document.getElementById("team"); if (h && h.firstChild?.nodeType === 3 && h.firstChild.textContent !== n) { h.firstChild.textContent = n; document.title = n; }
-  }
   // "View only" tag and the note shown when the PC has gone quiet.
   function banner() {
     const h = document.getElementById("team"), host = document.getElementById("rigsview"); if (!h || !host) return;
@@ -49,8 +42,7 @@
     const quiet = state === "ok" && Date.now() - got.t > STALE;
     if (!quiet) { w?.remove(); return; }
     if (!w) { w = document.createElement("div"); w.id = "waiting"; w.append(document.createElement("b"), document.createElement("span")); w.lastChild.className = "muted"; host.prepend(w); }
-    const pc = got.name && got.name !== "Rig Stats" ? got.name.replace(/'s rigs$/i, "") + "'s PC" : "the PC";
-    w.firstChild.textContent = "Waiting for " + pc;
+    w.firstChild.textContent = "Waiting for the PC";
     w.lastChild.textContent = `It hasn't sent anything for ${ago(got.t)}, so it may be off or Rig Stats is closed. These are the last numbers it sent. This page updates by itself when it's back.`;
   }
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + (m === 1 ? " minute" : " minutes") : Math.round(m / 60) + (Math.round(m / 60) === 1 ? " hour" : " hours"); };
@@ -63,7 +55,7 @@
     : null;
 
   globalThis.desktop = {
-    phone: true, web: true, config: cachedName ? { teamName: cachedName } : {},
+    phone: true, web: true, config: {},
     async load() {
       const out = { ...mine };
       if (got) for (const k of PUSHED) if (got[k] !== undefined) out[k] = { [ME]: got[k] };
@@ -79,6 +71,7 @@
     async live() { return state === "ok" && Date.now() - got.t < STALE ? copy({ rows: got.rows, meta: got.meta, changed: got.t }) : null; },
     async balance() { await ready(); return got?.balance?.btc ? copy(got.balance) : { error: "No balance shared" }; },
     async report() { return ""; },
+    sentAt: () => got?.t || 0,
     async miningUser() { return { error: "Not shared" }; },
     async signIn() {}, async signOut() {}, focus() {},
     onSignedIn(f) { signed.push(f); },

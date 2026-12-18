@@ -6,6 +6,6 @@ contextBridge.exposeInMainWorld("desktop", {
   signIn: () => ipc.invoke("sign-in"), signOut: () => ipc.invoke("sign-out"), focus: () => ipc.invoke("focus"),
   live: () => ipc.invoke("live"), onSignedIn: f => { ipc.on("signed-in", () => f()); },
   miningUser: () => ipc.invoke("mining-user"),
-  share: { state: () => ipc.invoke("share-state"), set: on => ipc.invoke("share-set", on), name: n => ipc.invoke("share-name", n), renew: () => ipc.invoke("share-new"), push: d => ipc.invoke("share-push", d) },
+  share: { state: () => ipc.invoke("share-state"), set: on => ipc.invoke("share-set", on), renew: () => ipc.invoke("share-new"), push: d => ipc.invoke("share-push", d) },
   kryptex: { state: () => ipc.invoke("kx-state"), start: () => ipc.invoke("kx-start"), stop: () => ipc.invoke("kx-stop"), show: () => ipc.invoke("kx-show"), device: (id, on) => ipc.invoke("kx-device", id, on) },
 });

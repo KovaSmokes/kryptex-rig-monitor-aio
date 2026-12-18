@@ -31,6 +31,9 @@ const Live = (() => {
   }
   function stamp() {
     if (!acct?.kind || failed) return $("updated").classList.remove("live");
+    // The link page: the numbers are only as fresh as the PC's last send.
+    const sent = globalThis.desktop?.web ? desktop.sentAt() : 0;
+    if (sent && Date.now() - sent > 5 * 60000) { $("updated").classList.remove("live"); $("updated").textContent = `Last numbers from the PC ${fmt.ago(sent)}`; return; }
     const on = Date.now() - goodAt < 20000, s = Math.round((Date.now() - changedAt) / 1000); $("updated").classList.toggle("live", on);
     $("updated").textContent = !goodAt ? "Connecting" : !on ? `Last reading ${fmt.ago(goodAt)}` : `Live, changed ${s < 5 ? "just now" : s < 60 ? s + " s ago" : fmt.ago(changedAt)}`;
   }

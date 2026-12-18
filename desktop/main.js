@@ -166,7 +166,7 @@ app.whenReady().then(() => {
   handle("mining-user", miningUser);
   // Share to phones (see share.js). It uses its own session-free requests: the Kryptex sign-in is never sent there.
   const sharing = require("./share")({ dir: app.getPath("userData"), server: shareServer(), fetch: (u, o) => net.fetch(u, { ...o, credentials: "omit" }) });
-  handle("share-state", () => sharing.state()); handle("share-set", on => sharing.set(on)); handle("share-name", n => sharing.name(n)); handle("share-new", () => sharing.renew());
+  handle("share-state", () => sharing.state()); handle("share-set", on => sharing.set(on)); handle("share-new", () => sharing.renew());
   handle("share-push", d => sharing.push(d));
   // The Mine tab: start, pause and switch devices in the Kryptex app on this PC (see kryptex.js). The page can only name a listed device.
   handle("kx-state", () => kryptex.state()); handle("kx-start", () => kryptex.start()); handle("kx-stop", () => kryptex.stop()); handle("kx-show", () => kryptex.show());

@@ -8,7 +8,7 @@ const EVERY = 55000, MAX = 1400000;
 
 module.exports = function share({ dir, server, fetch }) {
   const file = path.join(dir, "share.json");
-  let st = { on: false, id: "", key: "", name: "", made: false, at: 0, err: "" };
+  let st = { on: false, id: "", key: "", made: false, at: 0, err: "" };
   try { st = { ...st, ...JSON.parse(fs.readFileSync(file, "utf8")) }; } catch { /* first time */ }
   const keep = () => { fs.writeFileSync(file + ".tmp", JSON.stringify(st)); fs.renameSync(file + ".tmp", file); };
   const fresh = () => { st.id = b64(16).slice(0, 22); st.key = b64(32).slice(0, 43); st.made = false; st.at = 0; st.err = ""; };
@@ -17,7 +17,7 @@ module.exports = function share({ dir, server, fetch }) {
   async function state() {
     if (!server) return { server: false };
     if (st.on && link() !== qrFor) { qrFor = link(); qr = "data:image/svg+xml;base64," + Buffer.from(await QR.toString(qrFor, { type: "svg", margin: 1, errorCorrectionLevel: "M" })).toString("base64"); }
-    return { server: true, on: st.on, url: st.on ? link() : "", qr: st.on ? qr : "", name: st.name, at: st.at, err: st.err };
+    return { server: true, on: st.on, url: st.on ? link() : "", qr: st.on ? qr : "", at: st.at, err: st.err };
   }
   async function stop() {
     if (!st.id || !st.made) return;
@@ -30,7 +30,7 @@ module.exports = function share({ dir, server, fetch }) {
     if (Date.now() - lastTry < EVERY) return state();
     busy = true; lastTry = Date.now();
     try {
-      const body = { ...data, name: st.name || "Rig Stats" };
+      const body = { ...data };
       let text = JSON.stringify(body);
       if (text.length > MAX) { delete body.minutes; text = JSON.stringify(body); }
       if (text.length > MAX) { delete body.quarters; text = JSON.stringify(body); }
@@ -53,7 +53,6 @@ module.exports = function share({ dir, server, fetch }) {
       if (!on) await stop();
       st.on = on; st.err = ""; lastTry = 0; keep(); return state();
     },
-    async name(n) { st.name = String(n || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 40); keep(); lastTry = 0; return state(); },
     async renew() { if (!server) return state(); await stop(); fresh(); keep(); lastTry = 0; return state(); },
     push,
   };

@@ -38,7 +38,7 @@ function clean(d) {
     hash: Array.isArray(m.hash) ? m.hash.slice(0, 8).map(h => Array.isArray(h) ? [str(h[0], 12) || "", nr(h[1])] : null).filter(Boolean) : [] };
   const b = d.balance && typeof d.balance === "object" ? { btc: str(d.balance.btc, 24), fiat: str(d.balance.fiat, 24) } : null;
   const keep = {}; for (const k of ["daily", "quarters", "minutes", "seenAt"]) if (d[k] && typeof d[k] === "object") keep[k] = numbers(d[k]);
-  return { rows, meta, balance: b, ...keep, since: nr(d.since), history: Array.isArray(d.history) ? d.history.slice(-3000).map(p => Array.isArray(p) ? p.slice(0, 3).map(nr) : null).filter(Boolean) : [], name: str(d.name, 40) || "Rig Stats" };
+  return { rows, meta, balance: b, ...keep, since: nr(d.since), history: Array.isArray(d.history) ? d.history.slice(-3000).map(p => Array.isArray(p) ? p.slice(0, 3).map(nr) : null).filter(Boolean) : [] };
 }
 
 export class Link extends DurableObject {
