@@ -20,6 +20,7 @@
    "main.js",
    "preload.js",
    "kryptex.js",
+   "share.js",
    "ui/**"
   ],
   "electronLanguages": [
@@ -45,5 +46,8 @@
    "enableNodeCliInspectArguments": false,
    "enableCookieEncryption": true
   }
+ },
+ "dependencies": {
+  "qrcode": "^1.5.4"
  }
 }

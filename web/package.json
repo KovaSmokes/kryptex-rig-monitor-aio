@@ -1,0 +1,7 @@
+{
+ "name": "rig-stats-share",
+ "private": true,
+ "description": "Share server and link page for Rig Stats' Share to phones",
+ "scripts": { "prepare-page": "node prepare.js", "deploy": "node prepare.js && wrangler deploy" },
+ "devDependencies": { "wrangler": "^4.0.0" }
+}

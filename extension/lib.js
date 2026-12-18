@@ -76,7 +76,7 @@ function sampleRows() {
 async function accountRigs() {
   if (globalThis.desktop) {
     const r = await desktop.account(), { daily = {} } = await chrome.storage.local.get("daily");
-    if (r.error) throw Object.assign(new Error(r.error), { open: r.open });
+    if (r.error) throw Object.assign(new Error(r.error), { open: r.open, gone: r.gone, title: r.title });
     if (!r.rows.length && !r.pool.length && r.meta.total) throw Object.assign(new Error("Kryptex lists your PCs but Rig Stats can't read them yet"), { unread: true });
     return finish(r, plusPool(r.pool, await poolRigs().catch(() => [])), daily);
   }

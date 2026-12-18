@@ -1,0 +1,22 @@
+name = "rig-stats"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[assets]
+directory = "./www"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[[durable_objects.bindings]]
+name = "LINK"
+class_name = "Link"
+
+[[durable_objects.bindings]]
+name = "GATE"
+class_name = "Gate"
+
+# Durable Objects with SQLite storage are part of Cloudflare's free plan.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Link", "Gate"]

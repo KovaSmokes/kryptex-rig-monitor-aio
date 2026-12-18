@@ -1,11 +1,16 @@
 "use strict";
-const { app, BrowserWindow, ipcMain, session, shell, Menu, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, session, shell, Menu, dialog, net } = require("electron");
 const fs = require("fs"), path = require("path"), vm = require("vm"), kryptex = require("./kryptex");
 
 // Public 1-minute price candles for the Market chart: these exact addresses and nothing else, never with the Kryptex sign-in.
 const MINUTES = [["https://api.binance.com", "/api/v3/klines"], ["https://api.kraken.com", "/0/public/OHLC"], ["https://api.gateio.ws", "/api/v4/spot/candlesticks"]];
 const SITE = "https://www.kryptex.com", POOL = "https://pool.kryptex.com", HARDWARE = "/site/hardware", BALANCE = "/site/dashboard", PROFILE = "/site/profile";
 // The one GitHub page the update notice may open.
+// The share server for Share to phones: from rig-stats-config.json next to the app, or the one this build was made with.
+function shareServer() {
+  const m = fs.readFileSync(path.join(__dirname, "ui/build.js"), "utf8").match(/share: "([^"]*)"/), s = config().shareServer || (m && m[1]) || "";
+  try { const u = new URL(s); return u.protocol === "https:" && !u.username && !u.password ? u.origin : null; } catch { return null; }
+}
 const RELEASES = (() => { const m = fs.readFileSync(path.join(__dirname, "ui/build.js"), "utf8").match(/repo: "([\w.-]+\/[\w.-]+)"/); return m ? `https://github.com/${m[1]}/releases/latest` : null; })();
 // The released app takes no launch options: they could open a debugger or redirect its traffic.
 if (app.isPackaged && (process.argv.slice(1).some(a => a.startsWith("-")) || process.env.SSLKEYLOGFILE)) {
@@ -159,6 +164,10 @@ app.whenReady().then(() => {
   handle("report", async () => { const p = await page(HARDWARE); return p.error ? p.error : box.read.pageReport(p.html); });
   handle("focus", () => { if (win.isMinimized()) win.restore(); win.focus(); });
   handle("mining-user", miningUser);
+  // Share to phones (see share.js). It uses its own session-free requests: the Kryptex sign-in is never sent there.
+  const sharing = require("./share")({ dir: app.getPath("userData"), server: shareServer(), fetch: (u, o) => net.fetch(u, { ...o, credentials: "omit" }) });
+  handle("share-state", () => sharing.state()); handle("share-set", on => sharing.set(on)); handle("share-name", n => sharing.name(n)); handle("share-new", () => sharing.renew());
+  handle("share-push", d => sharing.push(d));
   // The Mine tab: start, pause and switch devices in the Kryptex app on this PC (see kryptex.js). The page can only name a listed device.
   handle("kx-state", () => kryptex.state()); handle("kx-start", () => kryptex.start()); handle("kx-stop", () => kryptex.stop()); handle("kx-show", () => kryptex.show());
   handle("kx-device", (id, on) => kryptex.setDevice(id, on));

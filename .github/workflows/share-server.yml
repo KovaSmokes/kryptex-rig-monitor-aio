@@ -1,0 +1,30 @@
+# Puts the Share to phones server and link page on Cloudflare (free plan).
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN (an "Edit Cloudflare Workers" token) and CLOUDFLARE_ACCOUNT_ID.
+name: Share server
+on:
+  workflow_dispatch:
+  push:
+    branches: [share-test]
+    paths: ["web/**", "extension/**", ".github/workflows/share-server.yml"]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the link page
+        working-directory: web
+        run: npm ci && node prepare.js
+      - name: Put it on Cloudflare
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets first"; exit 1; fi
+          npx wrangler deploy 2>&1 | tee deploy.log
+          grep -o 'https://[a-z0-9.-]*workers\.dev' deploy.log | head -1 | sed 's/^/Share server address: /'

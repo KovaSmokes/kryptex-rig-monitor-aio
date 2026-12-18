@@ -276,3 +276,15 @@ body.phone #state{font-size:30px;line-height:1.1}
 body.phone .figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
 body.phone #wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;gap:20px 12px}
 body.phone .keyrow{flex-direction:column;align-items:flex-start}
+/* Share to phones (Windows app) */
+#sharebox{width:min(680px,calc(100vw - 32px))}#sharebox .share{display:grid;gap:14px}
+#sharebox h2{font-size:22px;margin:0}#sharebox .lead{margin:4px 0 0}
+#sharebox .lnk{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+#sharebox .qr{width:148px;height:148px;border-radius:8px;background:#fff;padding:4px;flex:none}#sharebox .qr img{width:100%;height:100%;display:block}
+#sharebox .url{font-weight:600;word-break:break-all;margin:6px 0 10px;user-select:all}
+#sharebox ul{margin:0;padding-left:20px;display:grid;gap:4px}#sharebox .btns{display:flex;gap:10px;flex-wrap:wrap}
+#sharebox .sent{margin:0;color:var(--good)}#sharebox .sent.bad{color:var(--bad)}#sharebox label{max-width:320px}
+/* The link page on phones: view only */
+.viewonly{display:inline-block;vertical-align:middle;margin-left:8px;font:500 13px var(--font);padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+#waiting{background:var(--card);border-left:4px solid var(--gold);border-radius:var(--r);padding:12px 14px;margin:0 0 14px}#waiting b{display:block;margin-bottom:2px}
+body.web :is(#add,#own,#adderr,#signout,#shareopen,#account,#sample),body.web label.check:has(#alerts),body.web #tabs button[value=mine],body.web :is(#tv,#panel){display:none!important}

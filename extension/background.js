@@ -34,13 +34,14 @@ async function run() {
   }
   const { seenAt = {} } = await chrome.storage.local.get("seenAt");
   const next = {};
-  let on = 0, off = 0, failed = 0;
+  let on = 0, off = 0, failed = 0, shared = null;
   for (const a of s.accounts) {
     const id = accountId(a), before = known[id] || {};
     let data;
     try { data = await api.workers(a); } catch { failed++; next[id] = before; continue; }
     // An empty list is a page that could not be read yet, not every rig stopping at once.
     if (!data.rows.length) { if (Object.keys(before).length) failed++; next[id] = before; continue; }
+    if (a.kind === "account") shared = data;
     // A worker can appear once per reward scheme. It is online if any of them is.
     const now = {};
     for (const w of data.rows) now[w.worker] = now[w.worker] || isOnline(w, s.offlineMinutes);
@@ -67,6 +68,8 @@ async function run() {
     if (up.length) notify(`${up.length === 1 ? up[0] + " is" : up.length + " workers are"} back online`, up, a);
   }
   await chrome.storage.local.set({ known: next, history, daily, quarters, since, minutes, readAt, repaired: true, seenAt });
+  // Windows app, Share to phones: pass the fresh reading on (sharing.js decides whether to send it).
+  if (shared && typeof Sharing !== "undefined") Sharing.rigs(shared).catch(() => {});
   // Price alerts: each one fires once, then waits until it's set up again.
   const { priceAlerts = [], priceAt = 0 } = await chrome.storage.local.get(["priceAlerts", "priceAt"]);
   if (priceAlerts.some(x => x.on) && Date.now() - priceAt > 4 * 60000) {

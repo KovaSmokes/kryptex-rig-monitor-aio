@@ -176,6 +176,8 @@ function reportButton() {
 function sayError(e) {
   wallId = null; fans.clear(); $("wall").replaceChildren(); $("key").hidden = $("offline").hidden = true; applyRigs = null; repaint = null; lastRows = []; $("figures").replaceChildren(); main.replaceChildren(); $("hero").append(idle()); 
   const sample = el("button", { onclick: () => { sampling = true; reload(); } }, "Look around with sample rigs");
+  // The link page: a stopped or incomplete link.
+  if (e.gone) { clearIdle(); return say(e.title || "This link doesn't work", el("p", { class: "muted" }, e.message + ".")); }
   if (e.unread) return say(globalThis.desktop ? "Can't read your rigs yet" : "Open your Hardware page", el("p", { class: "muted" }, e.message + (globalThis.desktop ? "." : ", then come back here.")), el("div", { class: "go" }, globalThis.desktop ? "" : openButton(true), reportButton()));
   if (e.open) {
     const go = openButton(true);
