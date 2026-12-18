@@ -4,8 +4,19 @@ name: Phone apps
 # needs an Apple Developer account, so that part waits until one is set up.
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Add the Android app to this release (for example v2.15.1). Leave empty for a test build only."
+        required: false
+  workflow_call:
+    inputs:
+      release:
+        type: string
+        required: false
   push:
     branches: [mobile]
+permissions:
+  contents: write
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -59,6 +70,12 @@ jobs:
         with:
           name: RigStats-android
           path: RigStats-android.apk
+      - name: Add it to the release
+        if: inputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release }}
+        run: gh release upload "$TAG" RigStats-android.apk --clobber
   iphone:
     runs-on: macos-latest
     steps:
