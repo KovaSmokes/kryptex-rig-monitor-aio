@@ -18,7 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      # GitHub's Linux machines come with the Android SDK already installed (ANDROID_HOME).
       - name: Make the Android project
         working-directory: mobile
         run: |
