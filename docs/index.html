@@ -1,41 +1,125 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rig Stats: live stats for your Kryptex rigs</title><meta name="description" content="Download Rig Stats, an unofficial read-only view of your Kryptex rigs."><link rel="icon" href="icon.png">
+<title>Rig Stats: every Kryptex rig, live</title><meta name="description" content="Rig Stats is a free, unofficial, read-only wall of every rig on your Kryptex account: live temperature, power and pay, themes, coin prices and more.">
+<meta property="og:title" content="Rig Stats: every Kryptex rig, live"><meta property="og:image" content="media/trailer.jpg"><link rel="icon" href="icon.png">
 <style>
 @font-face{font-family:Saira;src:url(fonts/saira.woff2) format("woff2");font-weight:100 900;font-stretch:50% 125%;font-display:swap}
-:root{color-scheme:dark;--plane:#181e26;--card:#212934;--ink:#eef2f6;--ink2:#a3b0be;--line:#313c4a;--base:#4a5869;--gold:#f3b950;--bad:#ff8174}
-*{box-sizing:border-box}body{margin:0;background:var(--plane);color:var(--ink);font:400 17px/1.55 Saira,"Segoe UI",sans-serif}
-main{max-width:1180px;margin:0 auto;padding:0 28px 72px}h1,h2,p{margin:0}a{color:var(--gold)}
-:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:32px;align-items:center;padding:64px 0 56px}
-h1{font-size:clamp(40px,6vw,76px);line-height:1;font-weight:700;font-stretch:125%;letter-spacing:-.02em;text-wrap:balance}
-.hero p{margin-top:22px;max-width:46ch;color:var(--ink2)}
-.get{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.get a{padding:13px 22px;border-radius:5px;text-decoration:none;font-weight:600;border:1px solid var(--base);color:var(--ink)}.get a.main{background:var(--gold);border-color:var(--gold);color:#1b1406}.get a:hover{filter:brightness(1.1)}
-#rel{font-size:15px;margin-top:14px}
-img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
-.shots{columns:2;column-gap:28px;column-fill:balance;margin-top:28px}.shots figure{margin:0 0 24px;break-inside:avoid}.shots figcaption{color:var(--ink2);font-size:15px;line-height:1.5;margin-top:8px}.shots figcaption b{color:var(--ink);font-weight:600}
-.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 56px;margin-top:64px}h2{font-size:24px;font-stretch:112%;font-weight:600;margin-bottom:12px}
-ol,ul{margin:0;padding-left:22px}li{margin:8px 0}footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);color:var(--ink2);font-size:15px}
+:root{color-scheme:dark;--plane:#0e1319;--card:#161d26;--raise:#1d2631;--ink:#eef2f6;--ink2:#9fadbc;--line:#27313d;--gold:#f3b950;--heat:linear-gradient(90deg,#5b9dff,#b977e0 50%,#f3b950)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;overflow-x:clip}
+body{margin:0;background:var(--plane);color:var(--ink);font:400 17px/1.6 Saira,"Segoe UI",sans-serif;overflow-x:hidden}
+h1,h2,h3,p{margin:0}a{color:var(--gold)}:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+
+/* Hero: the headline over one huge live fan that bleeds off the right edge */
+.hero{position:relative;min-height:min(92vh,860px);display:flex;align-items:center;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(60% 70% at 78% 45%,#1c2633 0%,transparent 70%)}
+#fan{position:absolute;z-index:-1;right:max(-260px,calc(50% - 820px));top:50%;width:min(700px,60vw);transform:translateY(-50%);filter:drop-shadow(0 30px 80px rgba(0,0,0,.55))}
+.hero .copy{max-width:660px;padding:96px 0}
+h1{font-size:clamp(54px,9vw,128px);line-height:.9;font-weight:700;font-stretch:125%;letter-spacing:-.03em}
+.hero .lead{margin-top:28px;font-size:clamp(19px,2vw,23px);line-height:1.45;color:var(--ink2);max-width:34ch}
+.hero .lead b{color:var(--ink);font-weight:600}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
+.get a{padding:15px 26px;border-radius:6px;text-decoration:none;font-weight:600;font-size:18px;border:1px solid #3a4655;color:var(--ink);background:rgba(14,19,25,.6);backdrop-filter:blur(6px)}
+.get a.main{background:var(--gold);border-color:var(--gold);color:#1b1406}.get a:hover{filter:brightness(1.12)}
+#rel{margin-top:16px;font-size:15px;color:var(--ink2)}
+.reveal{opacity:0;transform:translateY(26px);animation:rise .9s cubic-bezier(.2,.8,.2,1) forwards}
+.r2{animation-delay:.15s}.r3{animation-delay:.3s}.r4{animation-delay:.45s}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* The trailer, framed like a monitor, with the fan ring's heat colors along its base */
+.trailer{padding:24px 0 40px}
+.screen{position:relative;border-radius:14px;padding:10px;background:#0a0e13;border:1px solid var(--line);box-shadow:0 40px 120px rgba(0,0,0,.6)}
+.screen::after{content:"";position:absolute;left:12%;right:12%;bottom:-2px;height:3px;border-radius:3px;background:var(--heat);box-shadow:0 0 30px 2px rgba(185,119,224,.45)}
+.screen video{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;background:#000}
+.trailer p{margin-top:18px;color:var(--ink2);font-size:15px;text-align:center}
+
+/* Features: one per row, alternating sides */
+.features{padding:72px 0 24px;display:grid;gap:112px}
+.feature{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;align-items:center}
+.feature:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}.feature:nth-child(even) .media{order:2}
+.media{border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.media video,.media img{display:block;width:100%;height:auto}
+.feature h2{font-size:clamp(34px,4.2vw,52px);line-height:1;font-weight:700;font-stretch:125%;letter-spacing:-.02em}
+.feature p{margin-top:18px;color:var(--ink2);max-width:42ch}
+.feature p b{color:var(--ink);font-weight:600}
+.feature .where{margin-top:16px;font-size:15px;color:var(--ink)}
+.feature .where::before{content:"";display:inline-block;width:28px;height:3px;border-radius:2px;margin:0 10px 4px 0;background:var(--heat);vertical-align:middle}
+
+/* Getting started */
+.start{margin-top:120px;padding:64px 0 24px;border-top:1px solid var(--line)}
+.start h2.big{font-size:clamp(34px,4.2vw,52px);line-height:1;font-weight:700;font-stretch:125%;letter-spacing:-.02em}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:40px}
+.how section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:28px 30px}
+.how h3{font-size:22px;font-stretch:112%;font-weight:600;margin-bottom:12px}
+.how ol,.how ul{margin:0;padding-left:22px;color:var(--ink2)}.how li{margin:8px 0}.how li b{color:var(--ink)}.how p{color:var(--ink2)}
+footer{margin-top:72px;padding:24px 0 56px;border-top:1px solid var(--line);color:var(--ink2);font-size:15px}
+
 .fan{position:relative;width:100%;aspect-ratio:1;display:block}.fan svg{position:absolute;inset:0;width:100%;height:100%}.fan .blades{will-change:transform}
-.fan .ring{fill:none;stroke:url(#heat);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1)}.fan .glow{fill:none;stroke:url(#heat);stroke-width:16;opacity:.2}.fan text{font:600 17px Saira;text-anchor:middle;fill:var(--ink)}
-@media(max-width:820px){.hero,.how{grid-template-columns:minmax(0,1fr)}.shots{columns:1}.hero{padding-top:36px}#fan{max-width:300px}}
-</style></head><body><main>
-<section class="hero"><div><h1>See every rig, live</h1>
-<p>Temperature, power and pay for each of your Kryptex rigs as it changes, with graphs, totals, streaks, live coin prices, a Mine tab that mines through the Kryptex app, and a Studio for making it look how you like. It only reads your stats and can't move money or change settings.</p>
-<div class="get"><a class="main" id="exe" href="https://github.com">Download for Windows</a><a id="zip" href="https://github.com">Chrome extension</a></div>
-<p id="rel" aria-live="polite"></p></div><div id="fan"></div></section>
-<img src="preview.png" width="1280" height="900" alt="Rig Stats showing sample rigs as spinning fans with temperatures, power and daily pay">
-<div class="shots"><figure><img src="images/mine-ready.jpg" width="1400" height="980" loading="lazy" alt="The Mine tab before mining, with switches for the CPU and graphics card, the rig's look picker, and the Kryptex app status"><figcaption><b>Mine, before you start (Windows app).</b> Mine on this PC through the Kryptex app. Turn the CPU or the graphics card on or off with its switch (the same switches Kryptex has), then press Start mining. Rig Stats opens Kryptex for you if it's closed. Integrated graphics are never used and aren't listed. Pick how this rig looks on the right, and change coins, miners or overclocking in Kryptex with Show Kryptex.</figcaption></figure><figure><img src="images/mine.jpg" width="1400" height="980" loading="lazy" alt="The Mine tab while mining, with hashrate, power, pay per day, each device's stats and a temperature graph"><figcaption><b>Mine, while mining (Windows app).</b> Live figures from Kryptex while this PC mines: hashrate, power, pay per day, accepted shares and your streak, then each device's coin, hashrate, temperature, power and fan. Switch a device off here to stop it alone. Stop mining pauses Kryptex until you start again. This PC also shows on the Rigs wall, in Consistency and in Every rig.</figcaption></figure><figure><img src="images/succubus.jpg" width="1400" height="980" loading="lazy" alt="The Rigs tab in the Succubus theme, with each rig drawn as a winged heart"><figcaption><b>Succubus theme.</b> The Succubus theme turns every rig into a heart. The number inside is the temperature, and the glowing outline fills up with how hard the rig is working. Hearts beat while rigs mine and go dim when they stop. Pick it in Studio, under Themes.</figcaption></figure><figure><img src="images/succubus-hearts.jpg" width="1200" height="380" loading="lazy" alt="The Tribal, Bat, Flame and Tail hearts side by side"><figcaption><b>The four succubus hearts.</b> Tribal, Bat, Flame and Tail hearts. The wings beat, the flames flicker and the tail circles while the rig mines. Give every rig the same heart or mix them.</figcaption></figure><figure><img src="images/succubus-studio.jpg" width="1400" height="980" loading="lazy" alt="The Studio tab with the Succubus theme picked and the heart styles under Rigs"><figcaption><b>Choosing a heart in Studio.</b> In Studio, pick Succubus under Themes, then a heart under Rigs. Leave Change on All rigs for every rig, or pick one rig to give it its own heart. The Preview shows the result straight away.</figcaption></figure><figure><img src="images/market.jpg" width="1600" height="1000" loading="lazy" alt="The Market tab with a 1-minute Bitcoin candle chart and the coin list beside it"><figcaption><b>Market.</b> Live coin prices. Pick a coin from the list and a time span above the chart, down to 1-minute candles. Drag the time axis to scroll, drag the price axis to stretch prices, and use the mouse wheel to zoom, just like TradingView.</figcaption></figure><figure><img src="images/market-customize.jpg" width="1600" height="1000" loading="lazy" alt="The Market tab's Customize panel, with layout, chart style and colors"><figcaption><b>Customizing the Market chart.</b> Open Customize on the Market tab to choose one of three layouts, candles or a line, and the chart's colors. Your choices are saved for next time.</figcaption></figure><figure><img src="images/graphs.jpg" width="1400" height="980" loading="lazy" alt="The Graphs tab with pay per day for everyone and for each rig"><figcaption><b>Graphs.</b> Pay per day over time, for everyone together and for each rig. Hover a line to read any moment. Graphs start from the first time you open Rig Stats on that PC.</figcaption></figure><figure><img src="images/studio.jpg" width="1400" height="980" loading="lazy" alt="The Studio tab with themes and rig styles"><figcaption><b>Studio.</b> Make Rig Stats look how you like. Pick a theme, then a style for each rig (fan, graphics card, gauge, tank and more), and turn on extras like RGB fan blades. Changes show straight away.</figcaption></figure><figure><img src="images/rgb-blades.jpg" width="1400" height="980" loading="lazy" alt="Rig Stats with RGB fan blades in the Night drive theme"><figcaption><b>RGB fan blades.</b> An extra you can turn on in Studio. The blades light up and cycle through colors while a rig mines.</figcaption></figure><figure><img src="images/streak-bar.jpg" width="1280" height="600" loading="lazy" alt="The consistency board with a colorful streak bar"><figcaption><b>Streak bar.</b> The consistency board counts how many days in a row each rig has mined. The longer the streak, the further the bar fills.</figcaption></figure><figure><img src="images/themes.jpg" width="1400" height="1500" loading="lazy" alt="Six of the built-in themes"><figcaption><b>Themes.</b> Six of the built-in themes. Choose one in Studio, or make your own from any of them.</figcaption></figure></div>
-<div class="how">
-<section><h2>Windows app</h2><ol><li>Download <b>RigStats.exe</b> and open it.</li><li>If Windows says it protected your PC, that's because the app isn't signed with a paid certificate. Check that you downloaded it from this page before choosing to run it.</li><li>Choose <b>Sign in</b>. The box shows Kryptex's own login page and closes once you're in.</li></ol></section>
-<section><h2>Chrome, Edge or Brave</h2><ol><li>Download the zip and extract it to a folder you'll keep.</li><li>Open <b>chrome://extensions</b> and turn on <b>Developer mode</b>.</li><li>Choose <b>Load unpacked</b> and pick the <b>rig-stats</b> folder.</li><li>Sign in at kryptex.com and leave its Hardware page open in a tab.</li></ol></section>
-<section><h2>Updating</h2><p>Delete the old version and download the new one here. On Windows, your sign-in, streaks and themes stay on your PC. In Chrome, extract the new folder in the same place as the old one, then press the reload arrow on the extension. Don't press Remove, or your streaks and themes are erased.</p></section>
-<section><h2>Good to know</h2><ul><li>Pay is based on Kryptex's estimates, not your payouts.</li><li>Streaks and graphs start from the first time you open it, and each PC keeps its own.</li><li>Your sign-in stays on your PC. Only sign in on computers you trust.</li></ul></section>
-</div><footer>Unofficial. Not made by or connected to Kryptex. <a id="src" href="https://github.com">Source code</a></footer></main>
+.fan .ring{fill:none;stroke:url(#heat);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset 2.4s cubic-bezier(.2,.7,.2,1)}.fan .glow{fill:none;stroke:url(#heat);stroke-width:16;opacity:.25}.fan text{font:600 17px Saira;text-anchor:middle;fill:var(--ink)}
+
+@media(max-width:860px){
+  .hero{min-height:0;flex-direction:column;align-items:stretch}.hero .copy{padding:48px 0 8px}
+  #fan{position:relative;right:auto;top:auto;transform:none;width:min(360px,80vw);margin:8px auto 0}
+  .feature,.feature:nth-child(even){grid-template-columns:minmax(0,1fr);gap:28px}.feature:nth-child(even) .media{order:0}
+  .features{gap:72px}.how{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.reveal{animation:none;opacity:1;transform:none}html{scroll-behavior:auto}}
+</style></head><body>
+<header class="hero wrap"><div class="copy">
+  <h1 class="reveal">Every rig.<br>Live.</h1>
+  <p class="lead reveal r2">Temperature, power and pay for every Kryptex rig on your account, on one wall that moves as they do. <b>Free, and it only reads your stats.</b></p>
+  <div class="get reveal r3"><a class="main" id="exe" href="https://github.com">Download for Windows</a><a id="zip" href="https://github.com">Chrome extension</a></div>
+  <p id="rel" class="reveal r4" aria-live="polite"></p>
+</div><div id="fan" aria-hidden="true"></div></header>
+
+<main class="wrap">
+<section class="trailer" aria-label="Trailer">
+  <div class="screen"><video id="trailer" src="media/trailer.mp4" poster="media/trailer.jpg" controls muted playsinline loop preload="metadata" aria-label="Rig Stats trailer: the rigs wall, the money animation, themes, Studio, coin prices, graphs and the Mine tab"></video></div>
+  <p>The 44-second tour, filmed with sample rigs.</p>
+</section>
+
+<div class="features">
+  <section class="feature"><div class="media"><video src="media/money.mp4" poster="media/money.jpg" muted playsinline loop preload="none" aria-label="Coins bursting out of rigs as they earn"></video></div>
+    <div><h2>Watch it earn.</h2><p>Every 30 seconds, each running rig shows what it just made: coins burst out and the amount floats up. It counts from each rig's own pay per day and <b>checks itself against your real balance</b>, so the numbers stay honest.</p><p class="where">Turn it on or off in Studio, under "For all rigs".</p></div></section>
+
+  <section class="feature"><div class="media"><video src="media/themes.mp4" poster="media/themes.jpg" muted playsinline loop preload="none" aria-label="The rigs wall in Magma, Night drive, Succubus, Glacier and Orbit"></video></div>
+    <div><h2>Nine themes. Your look.</h2><p>Gunmetal, Magma, Glacier, Night drive, Greenhouse, Orbit, Succubus, Daylight and Blackout. Rigs can be fans, graphics cards, reactors, gauges, tanks, crystals, equalizers, planets or <b>four kinds of succubus heart</b>.</p><p class="where">Pick one in Studio, under Themes.</p></div></section>
+
+  <section class="feature"><div class="media"><video src="media/studio.mp4" poster="media/studio.jpg" muted playsinline loop preload="none" aria-label="Clicking through themes in Studio"></video></div>
+    <div><h2>Make it yours in Studio.</h2><p>One click changes the whole look. Give every rig the same style or each rig its own, pick light effects and colors, and save your look as a theme of your own.</p><p class="where">Open the Studio tab. The Preview shows changes straight away.</p></div></section>
+
+  <section class="feature"><div class="media"><video src="media/market.mp4" poster="media/market.jpg" muted playsinline loop preload="none" aria-label="A live Bitcoin chart with 1-minute candles"></video></div>
+    <div><h2>Live coin prices.</h2><p>Every coin you mine, with charts you can drag, stretch and zoom like TradingView, down to <b>1-minute candles</b>. Three layouts and your own chart colors.</p><p class="where">Open the Market tab and pick a coin.</p></div></section>
+
+  <section class="feature"><div class="media"><img src="images/mine.jpg" width="1400" height="980" loading="lazy" alt="The Mine tab while mining, with hashrate, power, pay per day and each device's stats"></div>
+    <div><h2>Mine from the app.</h2><p>On Windows, the Mine tab starts the Kryptex app on that PC and shows every device live: coin, hashrate, temperature, power and fan. <b>Integrated graphics are never used.</b></p><p class="where">Windows app only. Open the Mine tab and press Start mining.</p></div></section>
+
+  <section class="feature"><div class="media"><img src="images/graphs.jpg" width="1400" height="980" loading="lazy" alt="The Graphs tab with pay per day for everyone and for each rig"></div>
+    <div><h2>Pay over time.</h2><p>Pay per day for the whole team and for every rig, minute by minute for the last hour and day by day after that. Hover a line to read any moment.</p><p class="where">Open the Graphs tab.</p></div></section>
+</div>
+
+<section class="start" id="start">
+  <h2 class="big">Get started.</h2>
+  <div class="how">
+    <section><h3>Windows app</h3><ol><li>Download <b>RigStats.exe</b> and open it.</li><li>If Windows says it protected your PC, that's because the app isn't signed with a paid certificate. Check that you downloaded it from this page before choosing to run it.</li><li>Choose <b>Sign in</b>. The box shows Kryptex's own login page and closes once you're in.</li></ol></section>
+    <section><h3>Chrome, Edge or Brave</h3><ol><li>Download the zip and extract it to a folder you'll keep.</li><li>Open <b>chrome://extensions</b> and turn on <b>Developer mode</b>.</li><li>Choose <b>Load unpacked</b> and pick the <b>rig-stats</b> folder.</li><li>Sign in at kryptex.com and leave its Hardware page open in a tab.</li></ol></section>
+    <section><h3>Updating</h3><p>Delete the old version and download the new one here. On Windows, your sign-in, streaks and themes stay on your PC. In Chrome, extract the new folder in the same place as the old one, then press the reload arrow on the extension. Don't press Remove, or your streaks and themes are erased.</p></section>
+    <section><h3>Good to know</h3><ul><li>Pay and the money animation are based on Kryptex's estimates. Your account balance is the exact figure.</li><li>Streaks and graphs start from the first time you open it, and each PC keeps its own.</li><li>Your sign-in stays on your PC. Only sign in on computers you trust.</li></ul></section>
+  </div>
+</section>
+<footer>Unofficial. Not made by or connected to Kryptex. <a id="src" href="https://github.com">Source code</a></footer>
+</main>
 <script>
 const num = v => v === null || v === undefined || !Number.isFinite(+v) ? null : +v;
 const el = (t, p) => { const n = document.createElement(t); for (const k in p || {}) k === "class" ? n.className = p[k] : n.setAttribute(k, p[k]); return n; };
 </script><script src="fan.js"></script><script>
-fanDefs(); const f = makeFan(""); document.getElementById("fan").append(f.node); f.set(true, { temp: 72 });
+// The hero fan starts still and spins up, the one big moment on the page.
+fanDefs(); const f = makeFan(""); document.getElementById("fan").append(f.node); f.set(false, { temp: 30 }); setTimeout(() => f.set(true, { temp: 74 }), 400);
+// Videos play while they're on screen, unless the visitor prefers less motion.
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!still && "IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); }), { threshold: .35 });
+  document.querySelectorAll("video").forEach(v => io.observe(v));
+} else document.querySelectorAll(".media video").forEach(v => { v.controls = true; });
 const owner = location.hostname.split(".")[0], repo = location.pathname.split("/")[1] || location.hostname, home = `https://github.com/${owner}/${repo}`, $ = i => document.getElementById(i);
 if (location.hostname.endsWith(".github.io")) {
   $("exe").href = home + "/releases/latest/download/RigStats.exe"; $("zip").href = home + "/releases/latest/download/rig-stats-chrome.zip"; $("src").href = home;

@@ -1,8 +1,11 @@
-# Rig Stats for Kryptex (unofficial)
+<h1 align="center">Rig Stats</h1>
+<p align="center"><b>Every Kryptex rig you run. Live, on one screen.</b></p>
 
-A live, read-only view of your Kryptex rigs: temperature, power, pay per day, graphs and streaks, plus a Market tab with live coin prices. Not made by or connected to Kryptex.
+<p align="center"><a href="https://kovasmokes.github.io/rig-stats/"><img src="docs/media/teaser.gif" width="720" alt="Rig Stats: the rigs wall spinning live, coins popping out as rigs earn, then the Magma, Night drive, Succubus, Glacier and Orbit themes"></a></p>
 
-**Download:** use the latest version from the [download page](https://kovasmokes.github.io/rig-stats/) or under [Releases](../../releases/latest).
+<p align="center"><a href="https://kovasmokes.github.io/rig-stats/"><b>Download Rig Stats</b></a> · <a href="https://kovasmokes.github.io/rig-stats/media/trailer.mp4">Watch the 44-second trailer</a> · <a href="../../releases/latest">Latest release</a></p>
+
+A free, read-only wall of every rig on your Kryptex account: live temperature, power and pay, a money animation as rigs earn, nine themes, live coin prices, graphs, streaks and a Mine tab. Not made by or connected to Kryptex.
 
 - `RigStats.exe` is the Windows app. It opens Kryptex's own sign-in page, then only reads the rig list and balance.
 - `rig-stats-chrome.zip` is the extension for Chrome, Edge and Brave. Install steps are in its `README.txt`.
