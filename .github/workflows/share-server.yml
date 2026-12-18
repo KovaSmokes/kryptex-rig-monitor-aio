@@ -4,7 +4,7 @@ name: Share server
 on:
   workflow_dispatch:
   push:
-    branches: [share-test]
+    branches: [main]
     paths: ["web/**", "extension/**", ".github/workflows/share-server.yml"]
 permissions:
   contents: read

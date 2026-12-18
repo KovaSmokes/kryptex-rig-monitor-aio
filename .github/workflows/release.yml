@@ -33,6 +33,9 @@ jobs:
       - if: steps.v.outputs.new == 'true'
         name: Build the Windows app
         working-directory: desktop
+        # Share to phones sends to this server (see web/ and share-server.yml).
+        env:
+          SHARE_SERVER: https://rig-stats.kryptex-rigs.workers.dev
         run: |
           node prepare.js
           npm ci
