@@ -12,7 +12,7 @@ if (globalThis.desktop) {
     alarms: { onAlarm: { addListener: f => alarms.push(f) } },
     runtime: { onInstalled: { addListener() {} }, onStartup: { addListener() {} }, openOptionsPage() {} },
     action: { setBadgeText() {}, setBadgeBackgroundColor() {}, setTitle() {} },
-    notifications: { onClicked: { addListener() {} }, clear() {}, create: o => { const n = new Notification(o.title, { body: o.message }); n.onclick = () => desktop.focus(); } },
+    notifications: { onClicked: { addListener() {} }, clear() {}, create: o => { if (!globalThis.Notification) return; const n = new Notification(o.title, { body: o.message }); n.onclick = () => desktop.focus(); } },
   };
   setInterval(() => alarms.forEach(f => f({ name: "poll" })), 60000);
   setTimeout(() => alarms.forEach(f => f({ name: "poll" })), 5000);

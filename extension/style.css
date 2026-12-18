@@ -261,3 +261,18 @@ body.panel #wall{justify-content:center;gap:22px;margin:28px 0 10px}
 body.panel .coinsw{min-height:46px;font-size:16px}
 body.panel #exit{min-height:48px;font-size:16px;padding:0 18px}
 @media (orientation:landscape){body.panel .figures{display:flex;flex-wrap:wrap;gap:10px 40px}}
+/* Phone app: stat viewer with a tab bar at the bottom */
+body.phone #tabs button[value=mine],body.phone :is(#tv,#panel){display:none}
+body.phone header{display:grid;grid-template-columns:1fr auto auto;gap:8px 10px;align-items:center;padding:12px 0 8px}
+body.phone header h1{font-size:20px;margin:0}
+body.phone #updated{grid-column:1/-1;order:5;font-size:13px}
+body.phone #account{grid-column:1/-1;order:4;min-height:40px}
+body.phone :is(#refresh,#toggle){min-height:40px;padding:0 12px;font-size:14px}
+body.phone #tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-radius:0;border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px)}
+body.phone #tabs button{min-height:50px;font-size:15px;font-weight:600;border-radius:10px}
+body.phone .wrap{padding-bottom:90px}
+body.phone #hero{padding-top:4px}
+body.phone #state{font-size:30px;line-height:1.1}
+body.phone .figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+body.phone #wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;gap:20px 12px}
+body.phone .keyrow{flex-direction:column;align-items:flex-start}

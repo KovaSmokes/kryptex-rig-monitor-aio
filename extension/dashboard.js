@@ -80,7 +80,7 @@ function drawWall(rows, a) {
     let best = 0; for (let c = 1; c <= Math.min(n, 8); c++) { const rows = Math.ceil(n / c), s = Math.min((across - (c - 1) * gap) / c, (tall - rows * words - (rows - 1) * gap) / rows); if (s > best) best = s; }
     size = Math.round(Math.max(72, Math.min(320, best / scale)));
   }
-  document.documentElement.style.setProperty("--fan", (innerWidth < 800 && !document.body.classList.contains("panel") ? Math.min(size, 140) : size) + "px");
+  document.documentElement.style.setProperty("--fan", (innerWidth < 800 && !document.body.classList.contains("panel") ? Math.min(size, document.body.classList.contains("phone") ? 156 : 140) : size) + "px");
   for (const [k, f] of fans) if (!keep.has(k)) { f.node.remove(); fans.delete(k); }
   list.forEach((r, i) => {
     const k = workerKey(r); let f = fans.get(k);
@@ -352,7 +352,10 @@ $("alerts").onchange = e => chrome.storage.local.set({ alerts: e.target.checked 
 // The coin animation has three switches (here, Settings and Studio) that share one setting, kept in the theme.
 function coinSwitches() { const on = Theme.get().cash; $("coinpops").checked = on; $("coinsw").setAttribute("aria-checked", String(on)); }
 function setCoins(on) { Theme.use({ ...Theme.get(), cash: on }); coinSwitches(); }
-$("coinpops").onchange = e => setCoins(e.target.checked); $("coinsw").onclick = () => setCoins(!Theme.get().cash);
+$("coinpops").onchange = e => setCoins(e.target.checked);
+// Phone app: a stat viewer. Rigs, Graphs, Market and Studio sit in a tab bar at the bottom; the Mine tab and the
+// wall displays are left out.
+if (globalThis.desktop?.phone || globalThis.RIG_BUILD?.phone || new URLSearchParams(location.search).has("phone")) document.body.classList.add("phone"); $("coinsw").onclick = () => setCoins(!Theme.get().cash);
 $("add").onsubmit = async e => {
   e.preventDefault();
   const a = { name: $("aname").value.trim(), coin: $("acoin").value.trim().toLowerCase(), address: cleanAddress($("aaddr").value) }, err = $("adderr"), b = e.submitter;

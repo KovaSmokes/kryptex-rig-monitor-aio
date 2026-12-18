@@ -1,0 +1,9 @@
+{
+ "appId": "io.github.kovasmokes.rigstats",
+ "appName": "Rig Stats",
+ "webDir": "www",
+ "backgroundColor": "#181e26",
+ "android": { "allowMixedContent": false, "captureInput": false, "webContentsDebuggingEnabled": false },
+ "ios": { "contentInset": "never", "limitsNavigationsToAppBoundDomains": false },
+ "plugins": { "CapacitorHttp": { "enabled": false } }
+}

@@ -1,0 +1,20 @@
+{
+ "name": "rig-stats-mobile",
+ "private": true,
+ "version": "2.15.1",
+ "description": "Rig Stats for phones: a stat viewer for Kryptex rigs. Unofficial.",
+ "scripts": {
+  "prepare-ui": "node prepare.js",
+  "sync": "node prepare.js && npx cap sync"
+ },
+ "dependencies": {
+  "@capacitor/android": "9.2.0",
+  "@capacitor/core": "9.2.0",
+  "@capacitor/ios": "9.2.0",
+  "cordova-plugin-inappbrowser": "7.0.0"
+ },
+ "devDependencies": {
+  "@capacitor/assets": "4.0.0",
+  "@capacitor/cli": "9.2.0"
+ }
+}

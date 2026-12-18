@@ -1,0 +1,73 @@
+name: Phone apps
+# Builds the phone app (a stat viewer: Rigs, Graphs, Market and Studio, no Mine tab) for Android and iPhone.
+# Android: an installable APK. iPhone: a simulator build that proves it compiles. Installing on a real iPhone
+# needs an Apple Developer account, so that part waits until one is set up.
+on:
+  workflow_dispatch:
+  push:
+    branches: [mobile]
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Make the Android project
+        working-directory: mobile
+        run: |
+          npm ci
+          node prepare.js
+          npx cap add android
+          npx capacitor-assets generate --android --assetPath assets
+          npx cap sync android
+          # Version from the extension's manifest, e.g. 2.15.1 -> versionCode 21501.
+          v=$(node -p "require('../extension/manifest.json').version")
+          code=$(node -p "'$v'.split('.').reduce((a,n)=>a*100+(+n),0)")
+          sed -i "s/versionCode [0-9]*/versionCode $code/; s/versionName \"[^\"]*\"/versionName \"$v\"/" android/app/build.gradle
+          grep -E "versionCode|versionName|applicationId" android/app/build.gradle
+      - name: Build the APK
+        working-directory: mobile/android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > release.jks
+            ./gradlew assembleRelease -Pandroid.injected.signing.store.file="$PWD/release.jks" -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" -Pandroid.injected.signing.key.alias=rigstats -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+            cp app/build/outputs/apk/release/app-release.apk ../../RigStats-android.apk
+          else
+            echo "No signing key set up yet, so this is a test build signed with a temporary key."
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../../RigStats-android.apk
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RigStats-android
+          path: RigStats-android.apk
+  iphone:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Make the iPhone project
+        working-directory: mobile
+        run: |
+          npm ci
+          node prepare.js
+          npx cap add ios --packagemanager CocoaPods
+          npx capacitor-assets generate --ios --assetPath assets
+          npx cap sync ios
+      - name: Build for the iPhone simulator
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -n 25
