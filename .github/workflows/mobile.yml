@@ -48,6 +48,13 @@ jobs:
             ./gradlew assembleDebug
             cp app/build/outputs/apk/debug/app-debug.apk ../../RigStats-android.apk
           fi
+      - name: Check what's inside
+        run: |
+          mkdir apk && cd apk && unzip -q ../RigStats-android.apk
+          echo "Screens: $(ls assets/public | tr '\n' ' ')"
+          echo "Phone build: $(grep -c 'phone: true' assets/public/build.js)"
+          echo "In-app browser plugin: $(grep -c 'cordova-plugin-inappbrowser' assets/public/cordova_plugins.js)"
+          echo "Size: $(stat -c %s ../RigStats-android.apk) bytes"
       - uses: actions/upload-artifact@v4
         with:
           name: RigStats-android
