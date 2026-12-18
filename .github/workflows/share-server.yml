@@ -26,5 +26,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets first"; exit 1; fi
+          # Copying a secret can bring along spaces or a new line; take them off, then check the account ID's shape.
+          export CLOUDFLARE_ACCOUNT_ID="$(printf %s "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')" CLOUDFLARE_API_TOKEN="$(printf %s "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          if ! printf %s "$CLOUDFLARE_ACCOUNT_ID" | grep -Eq '^[0-9a-f]{32}$'; then echo "::error::CLOUDFLARE_ACCOUNT_ID isn't a Cloudflare account ID (32 letters and numbers, $(printf %s "$CLOUDFLARE_ACCOUNT_ID" | wc -c) characters given)"; exit 1; fi
+          set -o pipefail
           npx wrangler deploy 2>&1 | tee deploy.log
           grep -o 'https://[a-z0-9.-]*workers\.dev' deploy.log | head -1 | sed 's/^/Share server address: /'
