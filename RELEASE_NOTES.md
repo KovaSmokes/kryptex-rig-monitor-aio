@@ -1,13 +1,15 @@
-# Rig Stats 2.14.1: Coin pops fix and switches
-
-## Fixes
-- **Coins now show on every PC.** On computers where Windows animations are turned off (common on laptops, on battery saver and over TeamViewer or Remote Desktop), rigs only flickered instead of popping coins and showing what they earned. The coins now follow Rig Stats' own switches instead of that Windows setting
+# Rig Stats 2.15.0: Y70 display and pay per month
 
 ## New
-**Coin pops switch, right on the Rigs tab**
-- A "Coin pops" switch sits at the bottom right of the Rigs tab, under your rigs. Tap it to turn the coins on or off
-- The same switch is in Settings ("Coins pop out as rigs earn") and in Studio ("Money animation"). All three are one setting, so changing one changes the others
-- Amounts too small to show still wait until there's at least 0.01¢, so you never see "+0.00¢"
+**Y70 display**
+- A new **Y70 display** button sits next to Wall display, for tall case touch screens like the HYTE Y70 Touch (682 x 2560, upright)
+- Drag Rig Stats onto the case screen, tap **Y70 display**, and it fills that screen with your rigs
+- Every rig is made as big as it can be while all of them still fit. With 9 rigs that's two big columns, and with fewer rigs they get bigger
+- The headline and totals are stacked so they're easy to read on the narrow screen, and the buttons are bigger for tapping
+- Works with every theme and rig style. Tap **Leave Y70 display**, or press Esc, to go back
+
+**Pay per month on the Mine tab**
+- The Mine tab now shows Pay per month next to Pay per day, worked out the same way as Kryptex's own Earnings box (pay per day x 30)
 
 ## How to update
 Delete the old version and download the new one below.

@@ -82,7 +82,7 @@ const MineView = (() => {
     const on = devs.filter(d => d.mining), t2 = on.map(d => d.temp).filter(x => x !== null), hot = t2.length ? Math.max(...t2) : null;
     const watts = on.reduce((a, d) => a + (d.power || 0), 0), daily = on.reduce((a, d) => a + d.coins.reduce((b, c) => b + (c.daily || 0), 0), 0), acc = on.reduce((a, d) => a + d.coins.reduce((b, c) => b + (c.accepted || 0), 0), 0);
     const main = on.flatMap(d => d.coins).sort((a, b) => (b.daily || 0) - (a.daily || 0))[0], streak = (board || []).find(x => x.worker === s.name), money = S.showEarnings;
-    const figs = [main ? [main.hashrate !== null ? fmt.hash(main.hashrate) : "…", `${coinName(main.coin)} hashrate`] : null, [watts ? `${fmt.int(watts)} W` : "–", "Power"], money ? [daily ? fmt.money(daily) : "…", "Pay per day"] : null, [String(acc), "Shares accepted"], streak ? [fmt.days(streak.streak), "Streak"] : null].filter(Boolean);
+    const figs = [main ? [main.hashrate !== null ? fmt.hash(main.hashrate) : "…", `${coinName(main.coin)} hashrate`] : null, [watts ? `${fmt.int(watts)} W` : "–", "Power"], money ? [daily ? fmt.money(daily) : "…", "Pay per day"] : null, money ? [daily ? fmt.money(daily * 30) : "…", "Pay per month"] : null, [String(acc), "Shares accepted"], streak ? [fmt.days(streak.streak), "Streak"] : null].filter(Boolean);
     const key = figs.map(f => f[1]).join();
     if (parts.figs.dataset.k !== key) { parts.figs.dataset.k = key; parts.figs.replaceChildren(...figs.map(() => el("div", {}, el("b"), el("span")))); }
     figs.forEach(([v, k], i) => { const n = parts.figs.children[i]; if (n.firstChild.textContent !== v) setFigure(n.firstChild, v); n.lastChild.textContent = k; });

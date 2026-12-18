@@ -251,3 +251,13 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none}
 .coinsw .knob::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--ink2);transition:left .15s,background .15s}
 .coinsw[aria-checked=true] .knob{background:var(--gold)}.coinsw[aria-checked=true] .knob::after{left:17px;background:#fff}
 .coinsw:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* Y70 display: the wall display laid out for a tall case touch screen (HYTE Y70 Touch, 682 x 2560 upright).
+   The rigs are sized in dashboard.js to fill the screen. */
+body.panel .wrap{justify-content:flex-start;padding:28px 20px}
+body.panel #state{font-size:clamp(34px,7vw,60px);line-height:1.05}
+body.panel .figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin-top:18px}
+body.panel .figures b{font-size:clamp(24px,5vw,40px)}body.panel .figures span{font-size:clamp(13px,2.4vw,18px)}
+body.panel #wall{justify-content:center;gap:22px;margin:28px 0 10px}
+body.panel .coinsw{min-height:46px;font-size:16px}
+body.panel #exit{min-height:48px;font-size:16px;padding:0 18px}
+@media (orientation:landscape){body.panel .figures{display:flex;flex-wrap:wrap;gap:10px 40px}}

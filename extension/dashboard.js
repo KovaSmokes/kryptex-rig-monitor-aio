@@ -55,14 +55,23 @@ const Earn = (() => {
 })();
 
 // Fans are kept between refreshes so a rig that drops is seen to coast to a stop.
+let lastWall = null;
 function drawWall(rows, a) {
-  clearIdle();
+  lastWall = [rows, a]; clearIdle();
   const wall = $("wall"), id = accountId(a) + S.myRig;
   if (id !== wallId) { wallId = id; fans.clear(); wall.replaceChildren(); }
   const down = rows.filter(r => !isOnline(r, S.offlineMinutes)); drawOffline(down, a); rows = rows.filter(r => isOnline(r, S.offlineMinutes));
   const n = rows.length, list = [...rows].sort((x, y) => x.worker.localeCompare(y.worker, undefined, { numeric: true })), keep = new Set(list.map(workerKey));
-  const size = n <= 4 ? 248 : n <= 12 ? 180 : n <= 40 ? 124 : 88;
-  document.documentElement.style.setProperty("--fan", (innerWidth < 800 ? Math.min(size, 140) : size) + "px");
+  let size = n <= 4 ? 248 : n <= 12 ? 180 : n <= 40 ? 124 : 88;
+  // Y70 display (case touch screens like the HYTE Y70 Touch, 682 x 2560 upright): make the rigs as big as they
+  // can be while every one fits on the screen, choosing how many go in each row.
+  if (document.body.classList.contains("panel") && n) {
+    const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--scale")) || 1, gap = 22, words = 70;
+    const across = wall.clientWidth || innerWidth - 40, tall = innerHeight - wall.getBoundingClientRect().top - 90;
+    let best = 0; for (let c = 1; c <= Math.min(n, 8); c++) { const rows = Math.ceil(n / c), s = Math.min((across - (c - 1) * gap) / c, (tall - rows * words - (rows - 1) * gap) / rows); if (s > best) best = s; }
+    size = Math.round(Math.max(72, Math.min(320, best / scale)));
+  }
+  document.documentElement.style.setProperty("--fan", (innerWidth < 800 && !document.body.classList.contains("panel") ? Math.min(size, 140) : size) + "px");
   for (const [k, f] of fans) if (!keep.has(k)) { f.node.remove(); fans.delete(k); }
   list.forEach((r, i) => {
     const k = workerKey(r); let f = fans.get(k);
@@ -350,9 +359,17 @@ $("add").onsubmit = async e => {
 chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && (c.daily || c.sign)) chrome.storage.local.get(["daily", "seenAt"]).then(k => { logCache = k.daily || {}; seenAt = k.seenAt || {}; redrawBoard?.(); if (acct?.kind) GraphsView.load(acct).then(x => { made = x; }); });
   if (area === "local" && c.pageRigs && !sampling && !$("rig").open && !$("wall").children.length) render(); });
 $("unsample").onclick = () => { sampling = false; reload(); };
-const tv = on => { document.body.classList.toggle("tv", on); if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); };
-$("tv").onclick = () => tv(true); $("exit").onclick = () => tv(false);
-document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) document.body.classList.remove("tv"); });
+// Wall display, and Y70 display: the same full-screen view of the rigs, laid out for a tall case touch screen.
+const redraw = () => { if (lastWall) drawWall(...lastWall); };
+const tv = (on, panel = false) => {
+  document.body.classList.toggle("tv", on); document.body.classList.toggle("panel", on && panel);
+  $("exit").textContent = panel ? "Leave Y70 display" : "Leave wall display";
+  if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen();
+  setTimeout(redraw, 350);
+};
+$("tv").onclick = () => tv(true); $("panel").onclick = () => tv(true, true); $("exit").onclick = () => tv(false);
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) document.body.classList.remove("tv", "panel"); setTimeout(redraw, 350); });
+let resized = 0; addEventListener("resize", () => { clearTimeout(resized); if (document.body.classList.contains("panel")) resized = setTimeout(redraw, 250); });
 $("rig").addEventListener("click", e => { if (e.target === $("rig")) $("rig").close(); });
 // Coming back from the Kryptex sign-in page: try again.
 addEventListener("focus", () => { if (failed && !sampling) { failed = false; render(); } });
