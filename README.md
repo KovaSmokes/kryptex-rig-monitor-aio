@@ -9,6 +9,7 @@ A free, read-only wall of every rig on your Kryptex account: live temperature, p
 
 - `RigStats.exe` is the Windows app. It opens Kryptex's own sign-in page, then only reads the rig list and balance.
 - `rig-stats-chrome.zip` is the extension for Chrome, Edge and Brave. Install steps are in its `README.txt`.
+- `RigStats-android.apk` is the phone app for Android: a stat viewer with Rigs, Graphs, Market and Studio. Open the release page on your phone, tap it, and allow installing from your browser when Android asks. An iPhone version is on the way.
 
 ## Updating
 
