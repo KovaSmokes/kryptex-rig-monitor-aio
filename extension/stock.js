@@ -106,8 +106,44 @@ function stockChart(host, points, { range = "day", height = null, format, label,
     if (z === "price") scaleY(f); else if (z === "time") scaleX(f);
     else if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) pan(Math.round(e.deltaX / geo.band)); else zoom(f, e.clientX);
   }, { passive: false });
-  s.addEventListener("pointerdown", e => { if (e.button) return; const p = spot(e); drag = { x: e.clientX, y: e.clientY, back, span, range: range0(), zone: p.zone, moved: false }; s.setPointerCapture(e.pointerId); });
+  // Fingers work differently from a mouse: a swipe that is mostly up or down is left to the page to scroll; a sideways
+  // drag moves the chart; two fingers pinch to zoom; a tap shows the crosshair at that spot, and a second tap hides it.
+  const fingers = new Map(); let touch = null, pinch = null;
+  const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  const tip = e => { const p = spot(e); if (p.zone === "price") return; const { i } = toIndex(e.clientX); my = p.py; hover = i; cross(); };
+  const clear = () => { if (hover === null && my === null) return; hover = null; my = null; cross(); };
+  function touchDown(e) {
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 2) { touch = null; pinch = { d: gap(), span }; clear(); return; }
+    touch = { id: e.pointerId, x: e.clientX, y: e.clientY, back, way: null, shown: hover !== null };
+  }
+  function touchMove(e) {
+    if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && fingers.size === 2) { e.preventDefault(); scaleX(pinch.d / gap(), pinch.span); return; }
+    if (!touch || touch.id !== e.pointerId) return;
+    const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+    if (!touch.way && Math.hypot(dx, dy) > 8) touch.way = Math.abs(dx) > Math.abs(dy) * 1.2 ? "side" : "page";
+    if (touch.way !== "side") return; // Up or down: the page scrolls, the chart stays as it is.
+    e.preventDefault(); clear(); s.classList.add("panning");
+    const nb = Math.max(0, Math.min(N - span, touch.back + Math.round(dx * W / s.getBoundingClientRect().width / geo.band)));
+    if (nb !== back) { back = nb; save(); later(); }
+  }
+  function touchUp(e, cancelled) {
+    const t = touch; fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null;
+    if (!t || t.id !== e.pointerId) return; touch = null; s.classList.remove("panning");
+    if (!cancelled && !t.way) { if (t.shown) clear(); else tip(e); } // A tap.
+  }
+  s.addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch") return touchDown(e);
+    if (e.button) return; const p = spot(e); drag = { x: e.clientX, y: e.clientY, back, span, range: range0(), zone: p.zone, moved: false }; s.setPointerCapture(e.pointerId);
+  });
+  // Without these, holding a finger on the chart starts the phone's text selection and magnifier.
+  for (const t of ["selectstart", "contextmenu", "dragstart"]) s.addEventListener(t, e => e.preventDefault());
+  // A tap anywhere else hides the crosshair.
+  const away = e => { if (!s.isConnected) return document.removeEventListener("pointerdown", away); if (e.pointerType === "touch" && !s.contains(e.target)) clear(); };
+  document.addEventListener("pointerdown", away, { passive: true });
   s.addEventListener("pointermove", e => {
+    if (e.pointerType === "touch") return touchMove(e);
     const p = spot(e); s.dataset.zone = drag ? drag.zone : p.zone;
     if (drag) {
       const dx = (e.clientX - drag.x) * W / p.r.width, dy = (e.clientY - drag.y) * H / p.r.height; if (Math.abs(dx) > 3 || Math.abs(dy) > 3) drag.moved = true;
@@ -125,8 +161,8 @@ function stockChart(host, points, { range = "day", height = null, format, label,
     const { px, i } = toIndex(e.clientX); my = p.py; hover = p.zone === "price" ? null : i; cross();
   });
   const stop = () => { drag = null; s.classList.remove("panning"); };
-  s.addEventListener("pointerup", stop); s.addEventListener("pointercancel", stop);
-  s.addEventListener("pointerleave", () => { if (!drag) { hover = null; my = null; cross(); } });
+  s.addEventListener("pointerup", e => e.pointerType === "touch" ? touchUp(e, false) : stop()); s.addEventListener("pointercancel", e => e.pointerType === "touch" ? touchUp(e, true) : stop());
+  s.addEventListener("pointerleave", e => { if (e.pointerType !== "touch" && !drag) { hover = null; my = null; cross(); } });
   s.addEventListener("dblclick", e => { const z = spot(e).zone; if (z === "price") fix = null; else if (z === "time") { span = N; back = 0; } else { span = N; back = 0; fix = null; } save(); paint(); });
   s.addEventListener("blur", () => { hover = null; my = null; cross(); });
   s.addEventListener("keydown", e => {
