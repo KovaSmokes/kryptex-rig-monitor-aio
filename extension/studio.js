@@ -30,7 +30,8 @@ const Studio = (() => {
   const warnText = () => { const t = cur(), worst = Math.min(Theme.contrast(t.text, t.bg), Theme.contrast(t.text, t.panel)); return worst < 4.5 ? "That text color is hard to read on this background, so Rig Stats is adjusting it." : ""; };
   function paintWarn() { const w = document.getElementById("s-warn"); if (w) { w.textContent = warnText(); w.hidden = !w.textContent; } }
 
-  function draw() {
+  function draw() { Picker.later(drawNow); }
+  function drawNow() {
     if (!shown) return;
     const f = host.contains(document.activeElement) ? document.activeElement.dataset.k : null, t = cur(), n = now(), over = target && Object.hasOwn(t.rigs, target);
     const name = el("input", { type: "text", id: "s-name", maxlength: 40, value: PRESETS.some(p => p.name === t.name) ? "My theme" : t.name, "data-k": "name" }), code = el("textarea", { id: "s-code", spellcheck: "false", placeholder: "Paste a theme code here", "aria-label": "Theme code", "data-k": "code" });
@@ -53,6 +54,7 @@ const Studio = (() => {
         el("p", { class: "sub" }, "Days to show"), seg("Days", { 7: "7", 14: "14", 30: "30", 60: "60", 90: "90" }, String(t.streak.days), k => bar("days", +k)),
         el("label", { class: "slide", style: "margin-top:12px" }, "Bar size", el("input", { type: "range", min: 1, max: 10, value: t.streak.size, "data-k": "ssize", oninput: e => bar("size", +e.target.value, false) })),
         el("div", { class: "checks" }, [["glow", "Glow on kept days"], ["flow", "Moving colors"], ["blank", "Outline days with no checks"]].map(([k, l]) => el("label", { class: "check" }, el("input", { type: "checkbox", checked: t.streak[k], "data-k": "b" + k, onchange: e => bar(k, e.target.checked) }), l)))),
+      group("Market", el("p", { class: "muted", style: "margin-bottom:12px" }, "The price chart and coin cards are customized in the Market tab."), el("button", { type: "button", "data-k": "gomarket", onclick: () => view("market") }, "Open the Market tab")),
       group("App colors", el("div", { class: "colors" }, [["Background", "bg"], ["Panels", "panel"], ["Text", "text"], ["Accent", "accent"], ["Graphs", "graph"]].map(([l, k]) => color(l, t[k], v => change("k" + k, x => { x[k] = v; }, { redraw: false })))), el("p", { id: "s-warn", class: "sub", hidden: !warnText() }, warnText())),
       group("Layout", slide("Rig size", "size", 1, 10), slide("Corners", "corners", 0, 24), el("p", { class: "sub" }, "Font"), seg("Font", THEME_LISTS.font, t.font, k => change("font", x => { x.font = k; })), el("p", { class: "sub" }, "Background"), seg("Background", THEME_LISTS.bg, t.back, k => { if (k === "image" && !Theme.picture()) return choose(); change("back", x => { x.back = k; }); }),
         t.back === "image" ? el("div", {}, slide("Darken picture", "dim", 0, 95), el("button", { type: "button", "data-k": "pic", onclick: choose }, "Choose another picture")) : null,

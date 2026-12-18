@@ -1,6 +1,20 @@
 "use strict";
 // Shared by the background worker, popup and dashboard. Only GET requests are made.
 const API = "https://pool.kryptex.com";
+// Minute candles come from public exchange market data (no sign-in). Each PC tries the
+// exchanges in this order and keeps the first one that answers there, because some are
+// blocked in some countries (Binance in the US, for example). A coin is listed for an
+// exchange only where that ticker is the same coin: Gate.io's "PRL" is not Pearl.
+const MINUTE_SOURCES = [
+  { name: "Binance", host: "https://api.binance.com", path: "/api/v3/klines", coins: ["btc", "ltc", "bch", "etc", "zec", "rvn", "cfx", "xec"],
+    query: t => `symbol=${t}USDT&interval=1m&limit=120`, read: d => Array.isArray(d) ? d.map(x => [+x[0], x[1], x[2], x[3], x[4]]) : null },
+  { name: "Kraken", host: "https://api.kraken.com", path: "/0/public/OHLC", coins: ["btc", "ltc", "bch", "etc", "zec", "kas", "cfx", "xmr", "quai"],
+    query: t => `pair=${t === "BTC" ? "XBT" : t}USD&interval=1`, read: d => { const l = d && !(d.error || []).length && d.result && Object.values(d.result).find(Array.isArray); return l ? l.slice(-120).map(x => [x[0] * 1000, x[1], x[2], x[3], x[4]]) : null; } },
+  { name: "Gate.io", host: "https://api.gateio.ws", path: "/api/v4/spot/candlesticks", coins: ["btc", "ltc", "bch", "bsv", "etc", "ethw", "kas", "cfx", "rvn", "erg", "alph", "octa", "fb", "xec", "dgb", "zec", "quai"],
+    query: t => `currency_pair=${t}_USDT&interval=1m&limit=120`, read: d => Array.isArray(d) ? d.map(x => [+x[0] * 1000, x[5], x[3], x[4], x[2]]) : null }
+];
+const LIVE_COINS = new Set(MINUTE_SOURCES.flatMap(s => s.coins));
+const minuteFrom = new Map(); // coin -> the exchange that worked on this PC
 const enc = encodeURIComponent;
 
 // The Windows app asks its main process to fetch, using the app's own Kryptex sign-in.
@@ -123,6 +137,23 @@ const api = {
   rewards: a => getJSON(`/${enc(a.coin)}/api/v1/miner/reward-chart/${enc(a.address)}`),
   price: (c, range) => getJSON(`/api/v1/coin/${enc(c)}/price/chart?time_range=${range}`),
   net: c => getJSON(`/api/v1/net/stats/${enc(c)}`),
+  // About two hours of 1-minute candles, from the first exchange that answers on this PC.
+  async minutes(ticker) {
+    const t = String(ticker).toLowerCase(), list = MINUTE_SOURCES.filter(s => s.coins.includes(t));
+    if (!list.length) throw new Error("No minute prices for this coin");
+    const first = minuteFrom.get(t); if (first) list.sort((a, b) => (b === first) - (a === first));
+    for (const s of list) {
+      try {
+        const r = await webGet(`${s.host}${s.path}?${s.query(t.toUpperCase())}`, { credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(12000) });
+        if (!r.ok) continue;
+        const rows = s.read(await r.json()); if (!rows) continue;
+        const candles = rows.map(([ms, o, h, l, c]) => ({ t: ms, o: num(o), h: num(h), l: num(l), c: num(c) })).filter(x => x.t > 0 && [x.o, x.h, x.l, x.c].every(v => v !== null && v > 0)).sort((a, b) => a.t - b.t);
+        if (candles.length < 2) continue;
+        minuteFrom.set(t, s); return { source: s.name, candles };
+      } catch { /* blocked here or down: try the next exchange */ }
+    }
+    throw new Error("No exchange answered");
+  },
   // The API documents a total count but no page parameter for workers, so ask for
   // further pages only while rows are missing, and stop if nothing new arrives.
   async workers(a) {

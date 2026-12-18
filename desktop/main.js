@@ -2,6 +2,8 @@
 const { app, BrowserWindow, ipcMain, session, shell, Menu, dialog } = require("electron");
 const fs = require("fs"), path = require("path"), vm = require("vm");
 
+// Public 1-minute price candles for the Market chart: these exact addresses and nothing else, never with the Kryptex sign-in.
+const MINUTES = [["https://api.binance.com", "/api/v3/klines"], ["https://api.kraken.com", "/0/public/OHLC"], ["https://api.gateio.ws", "/api/v4/spot/candlesticks"]];
 const SITE = "https://www.kryptex.com", POOL = "https://pool.kryptex.com", HARDWARE = "/site/hardware", BALANCE = "/site/dashboard";
 // The one GitHub page the update notice may open.
 const RELEASES = (() => { const m = fs.readFileSync(path.join(__dirname, "ui/build.js"), "utf8").match(/repo: "([\w.-]+\/[\w.-]+)"/); return m ? `https://github.com/${m[1]}/releases/latest` : null; })();
@@ -152,7 +154,8 @@ app.whenReady().then(() => {
   handle("focus", () => { if (win.isMinimized()) win.restore(); win.focus(); });
   // Public pool data only. It goes through a separate session that has no Kryptex sign-in.
   handle("get", async u => {
-    const url = new URL(u); if (url.origin !== POOL || url.username) throw new Error("denied");
+    const url = new URL(u), minutes = MINUTES.some(([o, p]) => url.origin === o && url.pathname === p);
+    if ((url.origin !== POOL && !minutes) || url.username || url.password) throw new Error("denied");
     try { const r = await session.defaultSession.fetch(url.href, { credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(20000) }); return { status: r.status, url: r.url, body: await r.text() }; } catch { return { failed: true }; }
   });
   win = ownWindow({ width: 1320, height: 900, title: "Rig Stats" });

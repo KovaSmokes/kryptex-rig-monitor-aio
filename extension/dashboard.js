@@ -305,13 +305,13 @@ $("rig").addEventListener("click", e => { if (e.target === $("rig")) $("rig").cl
 addEventListener("focus", () => { if (failed && !sampling) { failed = false; render(); } });
 if (globalThis.desktop) { desktop.onSignedIn(() => { if (!sampling) render(); }); $("signout").hidden = false; $("signout").onclick = async () => { await desktop.signOut(); await chrome.storage.local.set({ pageRigs: null }); render(); }; }
 function view(v) {
-  const g = v === "graphs"; $("rigsview").hidden = v !== "rigs"; $("graphsview").hidden = !g; $("studioview").hidden = v !== "studio"; for (const b of $("tabs").children) b.setAttribute("aria-pressed", String(b.value === v)); GraphsView.show(g); Studio.show(v === "studio");
+  const g = v === "graphs"; $("rigsview").hidden = v !== "rigs"; $("graphsview").hidden = !g; $("studioview").hidden = v !== "studio"; $("marketview").hidden = v !== "market"; for (const b of $("tabs").children) b.setAttribute("aria-pressed", String(b.value === v)); GraphsView.show(g); Studio.show(v === "studio"); Market.show(v === "market");
   history.replaceState(null, "", v !== "rigs" ? "#" + v : location.pathname + location.search);
 }
 for (const b of $("tabs").children) b.onclick = () => view(b.value);
-const tabAtStart = ["#graphs", "#studio"].includes(location.hash) ? location.hash.slice(1) : "rigs";
+const tabAtStart = ["#graphs", "#studio", "#market"].includes(location.hash) ? location.hash.slice(1) : "rigs";
 fanDefs();
 api.index().then(d => $("coins").append(...Object.entries(d).map(([k, v]) => el("option", { value: k }, v.name || v.ticker || k)))).catch(() => {});
 // Refresh every 2 minutes, but only while someone is looking and not mid-task.
 setInterval(() => { if (!document.hidden && acct && !acct.kind && !failed && !$("rig").open && !main.contains(document.activeElement)) render(); }, 120000);
-Theme.load().then(reload).then(() => { if (acct?.kind || tabAtStart === "studio") view(tabAtStart); });
+Theme.load().then(reload).then(() => { if (acct?.kind || ["studio", "market"].includes(tabAtStart)) view(tabAtStart); });

@@ -22,6 +22,10 @@ STUDIO
   your own background picture. Pick a rig in the preview to give just that one its own look.
 - Save your own themes there, or copy a theme code to share one.
 
+MARKET
+- The Market tab shows live prices for Bitcoin and the other coins Kryptex Pool supports, in US
+  dollars: charts for the past day, week, month or year, what your balance is worth, and price alerts.
+
 STREAKS AND DAILY EARNINGS
 - Kryptex has no daily history for account rigs, so Rig Stats records its own, starting today.
 - It checks every minute while the app is open (or, in Chrome, while Chrome is running).

@@ -67,6 +67,16 @@ async function run() {
     if (up.length) notify(`${up.length === 1 ? up[0] + " is" : up.length + " workers are"} back online`, up, a);
   }
   await chrome.storage.local.set({ known: next, history, daily, quarters, since, minutes, readAt, repaired: true, seenAt });
+  // Price alerts: each one fires once, then waits until it's set up again.
+  const { priceAlerts = [], priceAt = 0 } = await chrome.storage.local.get(["priceAlerts", "priceAt"]);
+  if (priceAlerts.some(x => x.on) && Date.now() - priceAt > 4 * 60000) {
+    const now = {};
+    for (const slug of [...new Set(priceAlerts.filter(x => x.on).map(x => x.coin))]) { try { const p = await api.price(slug, "day"); now[slug] = num(p[p.length - 1]?.price); } catch { /* try next time */ } }
+    for (const x of priceAlerts) { const p = now[x.coin]; if (!x.on || !p || !(x.dir === "above" ? p >= x.price : p <= x.price)) continue; x.on = false;
+      const money = v => "$" + v.toLocaleString("en", v >= 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumSignificantDigits: 4 });
+      chrome.notifications.create({ type: "basic", iconUrl: "icons/128.png", title: `${x.coin.toUpperCase()} is ${x.dir} ${money(x.price)}`, message: `Now ${money(p)}.` }); }
+    await chrome.storage.local.set({ priceAlerts, priceAt: Date.now() });
+  }
   let text = "", color = "#666666";
   if (s.accounts.length && failed === s.accounts.length) text = "?";
   else if (off) { text = String(off); color = "#dc3c3d"; }
