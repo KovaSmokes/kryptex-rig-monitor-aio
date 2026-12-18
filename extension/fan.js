@@ -71,9 +71,14 @@ const STYLES = {
       moves: list.map((b, i) => [b, [.35, 1, .55, .85, .35].map((v, j, l) => ({ transform: `scaleY(${l[(j + i) % 4]})` })), 1500 + i * 190, "ease-in-out"]), level: k => { box.style.height = 14 + 48 * k + "%"; }, word: [100, 181, 25] };
   },
   planet(id) {
-    const moon = layer("move", sv("circle", { cx: 100, cy: 12, r: 9, fill: "url(#blade)" })), belt = layer("light", sv("ellipse", { cx: 100, cy: 100, rx: 92, ry: 24, transform: "rotate(-18 100 100)", ...lit(id, { "stroke-width": 7 }) })), C = 400, ring = belt.firstChild;
-    return { parts: [layer("metal", sv("circle", { cx: 100, cy: 100, r: 88, fill: "none", style: "stroke:var(--dull)" })), belt, layer("light", sv("circle", { cx: 100, cy: 100, r: 64, class: "halo", fill: `url(#${id})` }), sv("circle", { cx: 100, cy: 100, r: 54, fill: `url(#${id})` })), layer("metal", sv("path", { d: "M100 46a54 54 0 0 1 0 108a70 70 0 0 0 0-108z", fill: "#000", opacity: .28 }), sv("circle", { cx: 100, cy: 100, r: 26, fill: "#000", opacity: .42 })), moon],
-      moves: [[moon, TURN, 6500]], level: meter(ring, C), word: [100, 107, 21] };
+    // A full ring that goes behind the planet at the back and in front of it at the front, like Saturn's.
+    // How hard the rig works shows in the glow around the planet.
+    const band = extra => sv("ellipse", { cx: 100, cy: 100, rx: 92, ry: 24, transform: "rotate(-18 100 100)", ...lit(id, { "stroke-width": 7 }), ...extra });
+    const moon = layer("move", sv("circle", { cx: 100, cy: 12, r: 9, fill: "url(#blade)" })), back = band(), front = band({ "clip-path": `url(#${id}f)` });
+    const cut = sv("clipPath", { id: id + "f" }, sv("rect", { x: 0, y: 100, width: 200, height: 100, transform: "rotate(-18 100 100)" }));
+    const glow = sv("circle", { cx: 100, cy: 100, r: 64, class: "halo core", fill: `url(#${id})` });
+    return { parts: [layer("metal", sv("circle", { cx: 100, cy: 100, r: 88, fill: "none", style: "stroke:var(--dull)" })), layer("light", back), layer("light", glow, sv("circle", { cx: 100, cy: 100, r: 54, fill: `url(#${id})` })), layer("metal", sv("path", { d: "M100 46a54 54 0 0 1 0 108a70 70 0 0 0 0-108z", fill: "#000", opacity: .28 }), sv("circle", { cx: 100, cy: 100, r: 26, fill: "#000", opacity: .42 })), layer("light", sv("defs", {}, cut), front), moon],
+      moves: [[moon, TURN, 6500]], level: k => glow.setAttribute("r", 56 + 14 * k), word: [100, 107, 21] };
   },
   // Succubus hearts: one layered heart whose glowing outline follows the load, dressed four ways.
   succubus: id => devilHeart(id, "tribal"),
@@ -133,7 +138,20 @@ function makeFan(label, rig = null, force = null) {
     const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; speed = from + (to - from) * e; spins.forEach(a => a.updatePlaybackRate(Math.max(.001, speed))); if (k < 1) raf = requestAnimationFrame(step); else if (!to) spins.forEach(a => a.pause()); };
     raf = requestAnimationFrame(step);
   }
-  return { node, set(on, r) {
+  // Money earned: coins burst out of the rig and the amount floats up, in the theme's accent color.
+  function money(text) {
+    if (!Theme.get().cash) return;
+    if (still) return void node.animate([{ filter: "brightness(1.5)" }, { filter: "brightness(1)" }], { duration: 700 });
+    node.animate([{ transform: "scale(1)", filter: "none" }, { transform: "scale(1.06)", filter: "brightness(1.35) drop-shadow(0 0 10px var(--gold))", offset: .2 }, { transform: "scale(1)", filter: "none" }], { duration: 950, easing: "ease-out" });
+    for (let i = 0; i < 7; i++) {
+      const c = el("span", { class: "coin" }), a = (-90 + (i - 3) * 24 + (Math.random() - .5) * 10) * Math.PI / 180, d = 400 + Math.random() * 180, x = Math.cos(a) * d, y = Math.sin(a) * d;
+      c.textContent = "$"; node.append(c);
+      c.animate([{ transform: "translate(-50%,-50%) scale(.3) rotateY(0deg)", opacity: 0 }, { transform: `translate(calc(-50% + ${x * .6}%),calc(-50% + ${y * .8}%)) scale(1) rotateY(360deg)`, opacity: 1, offset: .35 }, { transform: `translate(calc(-50% + ${x}%),calc(-50% + ${y * .3 + 160}%)) scale(.7) rotateY(720deg)`, opacity: 0 }], { duration: 1150 + i * 40, delay: i * 25, easing: "cubic-bezier(.2,.8,.4,1)", fill: "both" }).onfinish = () => c.remove();
+    }
+    const t = el("span", { class: "cashplus" }); t.textContent = text; node.append(t);
+    t.animate([{ transform: "translate(-50%,10%) scale(.8)", opacity: 0 }, { transform: "translate(-50%,-40%) scale(1.1)", opacity: 1, offset: .25 }, { transform: "translate(-50%,-140%) scale(1)", opacity: 0 }], { duration: 1600, easing: "ease-out" }).onfinish = () => t.remove();
+  }
+  return { node, money, set(on, r) {
     const now = num(r?.hashrate) || 0, avg = num(r?.h24), hot = num(r?.temp), load = avg > 0 ? Math.max(0, Math.min(1.3, now / avg)) : hot !== null ? Math.max(.05, Math.min(1.1, (hot - 20) / 65)) : 1;
     word.textContent = hot !== null && on ? Math.round(hot) + "°" : label.slice(0, 5); node.classList.toggle("down", !on);
     s.level(on ? Math.max(.03, Math.min(1, load)) : look.viz === "fan" ? 1 : .04);

@@ -1,25 +1,25 @@
-# Rig Stats 2.13.0: Succubus theme
+# Rig Stats 2.14.0: Money animation
 
 ## New
-**Succubus theme**
-- A gothic theme in crimson and hot pink on black, with a deep red glow behind everything
-- Your rigs become succubus hearts: a layered heart with the temperature inside, and a glowing outline that fills up with how hard the rig is working
-- Pick it in Studio, under Themes
+**Money animation**
+- Every 30 seconds, each running rig shows what it just earned: coins burst out of it and the amount floats up, like "+0.10¢"
+- It plays in every theme and every rig style, in the theme's own accent color
+- Each rig counts from its own pay per day, second by second, so faster rigs show bigger amounts
+- Rigs earning too little to show in 30 seconds keep adding up until there's at least 0.01¢, so you never see "+0.00¢"
+- Rigs start at different moments, so they don't all go off at once
+- Turn it on or off in Studio, under "For all rigs". It's on by default and saved with each theme
 
-**Four succubus hearts to choose from**
-- **Tribal heart:** solid tribal wings that fade from black to red, horn spikes and hooked flourishes. The wings beat while the rig mines
-- **Bat heart:** wide bat wings and a spade-tipped tail hanging below
-- **Flame heart:** tribal flames that flicker around the heart
-- **Tail heart:** a spade-tipped tail that slowly circles the heart
-- The theme starts every rig on the Tribal heart. To change it, open Studio, then under **Rigs** pick a heart for all rigs, or choose one rig from the **Change** list and give it its own
-- The hearts are also rig styles, so they work with any theme, and you can mix them with fans or any other style
+**Kept honest**
+- Stopped rigs earn nothing, and time when the PC was asleep or Rig Stats was closed isn't counted
+- Once Rig Stats has watched your real balance for 6 hours, it compares the money that actually came in with Kryptex's estimate and scales the amounts to match. Payouts are skipped, and each account gets its own correction
+- The amounts are still estimates from Kryptex's pay per day. Your account balance is the exact figure
 
-Every heart beats while its rig mines, and goes dim and still when the rig is offline. If motion is turned off in Settings, they stay still.
+## Fixes
+- **Planet rigs** now have a full ring that passes in front of the planet, like Saturn's. How hard the rig is working shows in the glow around the planet
 
 ## What each screen is for
-- **Rigs wall with the Succubus theme:** each rig is a heart. The number inside is the temperature, and the glowing outline shows how hard the rig is working.
-- **The four hearts:** Tribal, Bat, Flame and Tail, side by side.
-- **Studio:** pick Succubus under Themes, then a heart under Rigs, for every rig or just one.
+- **Money animation:** coins burst out of a rig in each of the 9 themes, with the amount it earned in the last 30 seconds.
+- **Studio, Money animation switch:** turn it on or off under "For all rigs".
 
 Screenshots are on the [download page](https://kovasmokes.github.io/rig-stats/) and in the README.
 

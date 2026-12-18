@@ -36,6 +36,18 @@ Mine on this PC through the Kryptex app. Turn the CPU or the graphics card on or
 
 Live figures from Kryptex while this PC mines: hashrate, power, pay per day, accepted shares and your streak, then each device's coin, hashrate, temperature, power and fan. Switch a device off here to stop it alone. Stop mining pauses Kryptex until you start again. This PC also shows on the Rigs wall, in Consistency and in Every rig.
 
+**Money animation**
+
+![Coins bursting out of a rig in each of the 9 themes](docs/images/money.gif)
+
+Every 30 seconds, each running rig shows what it just earned, worked out from its own pay per day and checked against your real balance. It plays in every theme in the theme's accent color.
+
+**Turning the money animation on or off**
+
+![The Money animation switch in Studio](docs/images/money-studio.jpg)
+
+In Studio, under "For all rigs", tick or untick "Money animation". It's saved with each theme.
+
 **Succubus theme**
 
 ![The Rigs tab in the Succubus theme, with each rig drawn as a winged heart](docs/images/succubus.jpg)

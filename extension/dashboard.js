@@ -6,6 +6,53 @@ function restyle() { wallId = null; redrawBoard?.(); if (repaint) repaint(); els
 let applyRigs = null, setBalance = () => {}, logCache = {}, seenAt = {};
 let S, acct, seq = 0, sort = { k: "worker", dir: 1 }, search = "", sampling = false, failed = false;
 const fans = new Map(); let wallId = null;
+// ---- Money animation: every 30 seconds each running rig shows what it earned in those 30 seconds, worked out second by
+// second from its own pay per day. Only time the rig is running and Rig Stats is open counts: a gap longer than GAP
+// (the PC was asleep or the app was closed) isn't filled in. Rigs start at different moments so they don't all go off together.
+// Kryptex's pay per day is an estimate, so it is checked against the real balance: once 6 hours of balance readings
+// show how much actually came in, every amount is scaled by actual / estimated (kept between 50% and 120%).
+const Earn = (() => {
+  const EVERY = 30000, GAP = 5 * 60000, acc = new Map(), KEY = "earnCheck";
+  let log = {}; const factors = {};
+  try { const o = JSON.parse(localStorage.getItem(KEY) || "{}"); if (o && typeof o === "object") log = o; } catch { /* starts empty */ }
+  function work(id) {
+    const list = Array.isArray(log[id]) ? log[id] : []; let real = 0, est = 0, covered = 0;
+    for (let i = 1; i < list.length; i++) {
+      const [t0, b0, p0, r0] = list[i - 1], [t1, b1, p1, r1] = list[i], dt = t1 - t0;
+      if (dt <= 0 || dt > 20 * 60000 || b1 < b0) continue; // A long gap, or a payout: skip that stretch.
+      real += (b1 - b0) * (p0 + p1) / 2; est += (r0 + r1) / 2 * dt / 864e5; covered += dt;
+    }
+    return covered >= 6 * 3600000 && est > 0 ? Math.min(1.2, Math.max(.5, real / est)) : 1;
+  }
+  // b: the balance as read from Kryptex ({ btc, fiat }). Called each time it is read.
+  function balance(id, b) {
+    const btc = num(b?.btc), fiat = amount(b?.fiat), now = Date.now();
+    let rate = 0; for (const f of fans.values()) if (f.row && isOnline(f.row, S.offlineMinutes)) rate += num(f.row.daily) || 0;
+    if (btc === null || !(btc > 0) || !(fiat > 0) || !(rate > 0)) { factors[id] = work(id); return; }
+    const list = (Array.isArray(log[id]) ? log[id] : []).filter(x => now - x[0] < 26 * 3600000);
+    if (!list.length || now - list[list.length - 1][0] >= 60000) list.push([now, btc, fiat / btc, rate]);
+    log[id] = list; factors[id] = work(id);
+    try { localStorage.setItem(KEY, JSON.stringify(log)); } catch { /* not kept this time */ }
+  }
+  // Amounts too small to show (they'd read +0.00¢) aren't shown: they keep adding up until the next 30 seconds.
+  const shown = v => fmt.sign === "$" ? v * 100 >= .005 : v >= .00005;
+  const words = v => fmt.sign === "$" ? `+${(v * 100).toFixed(v * 100 >= 10 ? 1 : 2)}¢` : `+${fmt.sign}${v < .01 ? v.toFixed(4) : v.toFixed(2)}`;
+  const amount = t => { t = String(t || "").replace(/[^\d.,]/g, ""); t = /,\d{1,2}$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, ""); return num(t); };
+  function tick() {
+    let factor = 1; for (const id of Object.keys(factors)) if (String(wallId).startsWith(id)) factor = factors[id];
+    const now = Date.now(), seen = document.visibilityState === "visible" && $("wall")?.offsetParent !== null;
+    for (const [k, f] of fans) {
+      const r = f.row, id = wallId + "|" + k, rate = r && S.showEarnings && isOnline(r, S.offlineMinutes) ? num(r.daily) : null;
+      let x = acc.get(id); if (!x) acc.set(id, x = { v: 0, t: now, due: now + Math.random() * EVERY });
+      if (rate === null || rate <= 0 || now - x.t > GAP || now < x.t) { x.t = now; x.v = 0; x.due = now + EVERY; continue; }
+      x.v += rate * factor * (now - x.t) / 864e5; x.t = now;
+      if (now >= x.due) { x.due = now + EVERY; if (shown(x.v)) { if (seen) f.fan.money(words(x.v)); x.v = 0; } }
+    }
+    const pre = wallId + "|"; for (const id of acc.keys()) if (!id.startsWith(pre) || !fans.has(id.slice(pre.length))) acc.delete(id);
+  }
+  setInterval(tick, 1000);
+  return { tick, balance, factor: id => factors[id] ?? 1 };
+})();
 
 // Fans are kept between refreshes so a rig that drops is seen to coast to a stop.
 function drawWall(rows, a) {
@@ -216,7 +263,7 @@ function render() {
 
   if (site) {
     setBalance = b => { if (kpi.bal && b.btc) setFigure(kpi.bal, `${b.btc} BTC${b.fiat ? " ≈ " + b.fiat : ""}`); };
-    if (a.kind === "sample") setBalance({ btc: "0.00184200" }); else if (siteMoney) api.accountBalance().then(b => { if (my === seq) b.btc ? setBalance(b) : kpi.bal.textContent = "–"; }).catch(() => { if (my === seq) kpi.bal.textContent = "–"; });
+    if (a.kind === "sample") setBalance({ btc: "0.00184200" }); else if (siteMoney) api.accountBalance().then(b => { if (my === seq) { b.btc ? setBalance(b) : kpi.bal.textContent = "–"; Earn.balance(accountId(a), b); } }).catch(() => { if (my === seq) kpi.bal.textContent = "–"; });
     grid.append(el("p", { class: "muted wide" }, (siteMoney ? "Daily and monthly figures are Kryptex's own estimates, in your account's currency. " : "") + (globalThis.desktop ? "" : "Payouts are on Kryptex itself. "), openKryptex() || ""));
     return;
   }
