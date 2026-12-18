@@ -6,7 +6,7 @@
   - **Your own private link.** Each PC makes its own link with a secret key that only that PC has. **Make a new link** stops the old one working, so you can cut someone off at any time. Turning sharing off stops the link
   - **Updates live** while Rig Stats is open on the PC. When the PC is off, the phone shows the last numbers it got and picks back up by itself
   - **iPhone tip:** in Safari, tap Share → **Add to Home Screen** and it opens like an app
-- **Price chart works with your fingers.** On phones and touch screens (the Android app, the link page and touch panels like the HYTE Y70):
+- **Price chart works with your fingers.** On phones and touch screens (the link page and touch panels like the HYTE Y70):
   - Swipe up or down to scroll the page. Drag sideways to move through time
   - Pinch to zoom. Tap for a price; tap again to hide it
   - Drag the price strip on the right to stretch prices, and the time strip at the bottom for wider or narrower candles. Double-tap a strip to reset it
@@ -21,8 +21,7 @@ Delete the old version and download the new one below.
 
 - **Windows:** delete your old `RigStats.exe`, then download and open the new one. Your sign-in, streaks and themes stay on your PC.
 - **Chrome, Edge or Brave:** delete the old `rig-stats` folder and extract the new one in the same place. Then press the reload arrow on Rig Stats in `chrome://extensions`. Don't press **Remove** there, or your streaks and themes are erased.
-- **Android:** open this page on your phone and tap `RigStats-android.apk` to install it. To update, uninstall the old app first, then install the new one. Themes you saved in the old app aren't kept.
 
-Windows and Android may warn you because the apps aren't signed with a paid certificate. Only download them from this page.
+Windows may warn you because the app isn't signed with a paid certificate. Only download it from this page.
 
 *Unofficial. Not made by or connected to Kryptex.*

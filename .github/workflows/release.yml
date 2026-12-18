@@ -61,10 +61,3 @@ jobs:
             *"$VERSION"*) tail -n +2 RELEASE_NOTES.md > notes.md; gh release edit "v$VERSION" --title "$title" --notes-file notes.md ;;
             *) echo "RELEASE_NOTES.md is for another version, so it was left out" ;;
           esac
-  # The Android phone app goes into the same release (see mobile.yml).
-  android:
-    needs: release
-    if: needs.release.outputs.new == 'true'
-    uses: ./.github/workflows/mobile.yml
-    with:
-      release: v${{ needs.release.outputs.version }}
