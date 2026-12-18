@@ -145,7 +145,7 @@ function stockChart(host, points, { range = "day", height = null, format, label,
     if (hover !== null) hover = Math.max(0, Math.min(N - 1, hover + (back ? grew : 0))); save();
     // Glide changed candles to their new prices; a brand-new candle grows out of its open price.
     const moved = nl.some(c => { const o = from.get(c.t); return !o || o.c !== c.c || o.h !== c.h || o.l !== c.l; });
-    if (!moved || matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) { list = nl; avg(); return paint(); }
+    if (!moved || !(globalThis.Theme?.get?.().motion ?? true) || document.hidden) { list = nl; avg(); return paint(); }
     const t0 = performance.now(), mix = (a, b, k) => a + (b - a) * k;
     const step = now => {
       const k = Math.min(1, (now - t0) / 550), e = 1 - (1 - k) ** 3;

@@ -38,20 +38,29 @@ const Earn = (() => {
   const shown = v => fmt.sign === "$" ? v * 100 >= .005 : v >= .00005;
   const words = v => fmt.sign === "$" ? `+${(v * 100).toFixed(v * 100 >= 10 ? 1 : 2)}¢` : `+${fmt.sign}${v < .01 ? v.toFixed(4) : v.toFixed(2)}`;
   const amount = t => { t = String(t || "").replace(/[^\d.,]/g, ""); t = /,\d{1,2}$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, ""); return num(t); };
+  // Spread over the 30 seconds by name, so the same rig always pops at the same moment.
+  const phase = k => { let h = 2166136261; for (const c of String(k)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) % EVERY; };
+  const next = (now, ph) => { const t = now - (now % EVERY) + ph; return t > now ? t : t + EVERY; };
+  // If several rigs are due in the same second, they go off one after another instead of all at once.
+  let pops = [];
   function tick() {
+    pops = [];
     let factor = 1; for (const id of Object.keys(factors)) if (String(wallId).startsWith(id)) factor = factors[id];
     const now = Date.now(), seen = document.visibilityState === "visible" && $("wall")?.offsetParent !== null;
     for (const [k, f] of fans) {
       const r = f.row, id = wallId + "|" + k, rate = r && S.showEarnings && isOnline(r, S.offlineMinutes) ? num(r.daily) : null;
-      let x = acc.get(id); if (!x) acc.set(id, x = { v: 0, t: now, due: now + Math.random() * EVERY });
-      if (rate === null || rate <= 0 || now - x.t > GAP || now < x.t) { x.t = now; x.v = 0; x.due = now + EVERY; continue; }
+      // Each rig keeps its own moment in every 30 seconds, worked out from its name, so rigs never end up popping
+      // together, not even after Windows has slowed the app down while it was in the background.
+      let x = acc.get(id); if (!x) acc.set(id, x = { v: 0, t: now, ph: phase(k), due: 0 }); if (!x.due) x.due = next(now, x.ph);
+      if (rate === null || rate <= 0 || now - x.t > GAP || now < x.t) { x.t = now; x.v = 0; x.due = next(now, x.ph); continue; }
       x.v += rate * factor * (now - x.t) / 864e5; x.t = now;
-      if (now >= x.due) { x.due = now + EVERY; if (shown(x.v)) { if (seen) f.fan.money(words(x.v)); x.v = 0; } }
+      if (now >= x.due) { x.due = next(now, x.ph); if (shown(x.v)) { if (seen) pops.push([f, words(x.v)]); x.v = 0; } }
     }
+    pops.forEach(([f, text], i) => setTimeout(() => { if (f.node.isConnected) f.fan.money(text); }, i * 450));
     const pre = wallId + "|"; for (const id of acc.keys()) if (!id.startsWith(pre) || !fans.has(id.slice(pre.length))) acc.delete(id);
   }
   setInterval(tick, 1000);
-  return { tick, balance, factor: id => factors[id] ?? 1 };
+  return { tick, balance, factor: id => factors[id] ?? 1, peek: () => [...acc.values()].map(x => ({ ...x })) };
 })();
 
 // Fans are kept between refreshes so a rig that drops is seen to coast to a stop.
@@ -145,7 +154,7 @@ function openRig(r, a) {
   if (host) fill(host, seq, () => api.workerChart(a, r.worker), x => chart(host, pts(x, "hashrate"), { format: fmt.hash, label: `Hashrate of ${r.worker}` }));
 }
 // Changes a figure in place, with a short glow when the number moves.
-function setFigure(b, text) { if (b.textContent === text) return; const first = b.textContent === "…"; b.textContent = text; if (!first && !matchMedia("(prefers-reduced-motion: reduce)").matches) b.animate([{ color: getComputedStyle(b).getPropertyValue("--accent-text") }, { color: getComputedStyle(b).getPropertyValue("--ink") }], { duration: 1400, easing: "ease-out" }); }
+function setFigure(b, text) { if (b.textContent === text) return; const first = b.textContent === "…"; b.textContent = text; if (!first && Theme.get().motion) b.animate([{ color: getComputedStyle(b).getPropertyValue("--accent-text") }, { color: getComputedStyle(b).getPropertyValue("--ink") }], { duration: 1400, easing: "ease-out" }); }
 function say(text, ...act) { $("state").textContent = text; $("act").replaceChildren(...act.filter(Boolean)); }
 function sayRigs(rows) {
   const names = [...new Set(rows.map(r => r.worker))], up = new Set(rows.filter(r => isOnline(r, S.offlineMinutes)).map(r => r.worker)), down = names.filter(n => !up.has(n));

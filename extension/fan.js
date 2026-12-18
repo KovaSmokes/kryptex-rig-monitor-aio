@@ -128,7 +128,9 @@ function makeFan(label, rig = null, force = null) {
   const [wx, wy, wz, wa] = s.word, word = sv("text", { x: wx, y: wy, "font-size": wz, "text-anchor": wa || "middle" }, label.slice(0, 5));
   node.append(sv("svg", { width: 0, height: 0 }, sv("defs", {}, g)), ...s.parts, layer("face", word));
   if (look.viz === "card") word.style.fill = "var(--ink)"; s.level(0);
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || !Theme.get().motion;
+  // Movement follows Rig Stats' own "Moving parts and effects" switch in Studio, not the Windows animation setting,
+  // which is often off on laptops and over TeamViewer or Remote Desktop.
+  const still = !Theme.get().motion;
   const spins = still ? [] : s.moves.map(([n, frames, ms, easing]) => { const a = n.animate(frames, { duration: ms, iterations: Infinity, easing: easing || "linear" }); a.playbackRate = .0001; a.pause(); return a; });
   let speed = 0, raf = 0, last = null, key = null;
   // Real parts take a moment to spin up and coast down, so ease towards the target.

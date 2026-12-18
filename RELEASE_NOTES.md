@@ -1,15 +1,9 @@
-# Rig Stats 2.15.0: Y70 display and pay per month
+# Rig Stats 2.15.1: Animation fixes
 
-## New
-**Y70 display**
-- A new **Y70 display** button sits next to Wall display, for tall case touch screens like the HYTE Y70 Touch (682 x 2560, upright)
-- Drag Rig Stats onto the case screen, tap **Y70 display**, and it fills that screen with your rigs
-- Every rig is made as big as it can be while all of them still fit. With 9 rigs that's two big columns, and with fewer rigs they get bigger
-- The headline and totals are stacked so they're easy to read on the narrow screen, and the buttons are bigger for tapping
-- Works with every theme and rig style. Tap **Leave Y70 display**, or press Esc, to go back
-
-**Pay per month on the Mine tab**
-- The Mine tab now shows Pay per month next to Pay per day, worked out the same way as Kryptex's own Earnings box (pay per day x 30)
+## Fixes
+- **Rigs move again on laptops.** On PCs where Windows animations are turned off (common on laptops, on battery saver and over TeamViewer or Remote Desktop), the fans, reactors, water, equalizer bars and light effects stood still. They now follow Rig Stats' own "Moving parts and effects" switch in Studio instead of that Windows setting. Turn that switch off if you'd rather have everything still
+- **Coin pops no longer go off all at once.** After Windows slowed Rig Stats down in the background, every rig's coins could pop at the same moment from then on. Now each rig always pops at its own moment in every 30 seconds, and any that were due together go off one after another
+- **The Coin pops switch is visible in light-accent themes.** In Blackout, the switch looked off when it was on. The Mine tab's device switches had the same problem and are fixed too
 
 ## How to update
 Delete the old version and download the new one below.
