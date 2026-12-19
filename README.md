@@ -15,7 +15,7 @@ A free, read-only wall of every rig on your Kryptex account: live temperature, p
 
 Delete the old version and download the new one from the [download page](https://kovasmokes.github.io/kryptex-rig-monitor-aio/).
 
-- **Windows:** delete your old `RigStats.exe`, then download and open the new one. Your sign-in, streaks and themes stay on your PC.
+- **Windows:** from version 2.18.0, press **Update now** when the app says a new version is out. Older versions: delete your old `RigStats.exe`, then download and open the new one. Your sign-in, streaks and themes stay on your PC.
 - **Chrome, Edge or Brave:** delete the old `rig-stats` folder and extract the new one in the same place. Then press the reload arrow on Rig Stats in `chrome://extensions`. Don't press **Remove** there, or your streaks and themes are erased.
 
 ## Preview
@@ -27,6 +27,12 @@ These use sample rigs.
 ![The Windows app turning on Share to phones, then a phone showing the rigs live](docs/images/share.gif)
 
 Turn on **Share to phones** in the Windows app (Settings → Share to phones) and scan the QR code. Every rig opens live in the phone's browser, iPhone included, with nothing to install. It's view only on a private link: only the numbers are shared, never your Kryptex sign-in. **Make a new link** stops the old one working.
+
+**Updates in one click (Windows app)**
+
+![The update notice in the Windows app: Update now, a download bar, then the app closing and reopening on the new version](docs/images/update.gif)
+
+When a new version is out, press **Update now** in the notice at the top. Rig Stats downloads it from this page, checks it against the release, then closes and reopens on the new version. Your sign-in, streaks and themes stay.
 
 **On your phone**
 

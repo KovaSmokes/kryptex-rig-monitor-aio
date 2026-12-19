@@ -1,6 +1,6 @@
 "use strict";
 const { app, BrowserWindow, ipcMain, session, shell, Menu, dialog, net } = require("electron");
-const fs = require("fs"), path = require("path"), vm = require("vm"), kryptex = require("./kryptex");
+const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = require("crypto"), { spawn } = require("child_process"), kryptex = require("./kryptex");
 
 // Public 1-minute price candles for the Market chart: these exact addresses and nothing else, never with the Kryptex sign-in.
 const MINUTES = [["https://api.binance.com", "/api/v3/klines"], ["https://api.kraken.com", "/0/public/OHLC"], ["https://api.gateio.ws", "/api/v4/spot/candlesticks"]];
@@ -11,7 +11,56 @@ function shareServer() {
   const m = fs.readFileSync(path.join(__dirname, "ui/build.js"), "utf8").match(/share: "([^"]*)"/), s = config().shareServer || (m && m[1]) || "";
   try { const u = new URL(s); return u.protocol === "https:" && !u.username && !u.password ? u.origin : null; } catch { return null; }
 }
-const RELEASES = (() => { const m = fs.readFileSync(path.join(__dirname, "ui/build.js"), "utf8").match(/repo: "([\w.-]+\/[\w.-]+)"/); return m ? `https://github.com/${m[1]}/releases/latest` : null; })();
+const REPO = (() => { const m = fs.readFileSync(path.join(__dirname, "ui/build.js"), "utf8").match(/repo: "([\w.-]+\/[\w.-]+)"/); return m ? m[1] : null; })();
+const RELEASES = REPO ? `https://github.com/${REPO}/releases/latest` : null;
+
+// ---- Updating from inside the app. The portable RigStats.exe the person started is replaced with the new release's,
+// after the download matches the release's RigStats.exe.sha256, then the new one is started and this one closes.
+// Settings, sign-in and streaks live in the user's app data, so they carry over.
+const EXE = process.env.PORTABLE_EXECUTABLE_FILE || "";
+function updater() {
+  let busy = false;
+  const fail = message => { busy = false; return { error: message }; };
+  async function start(version, progress) {
+    if (busy) return { error: "An update is already downloading" };
+    if (!REPO || !/^\d+\.\d+\.\d+$/.test(String(version))) return { error: "That update can't be installed from here" };
+    if (!EXE || !/\.exe$/i.test(EXE) || !fs.existsSync(EXE)) return { error: "This copy of Rig Stats can't update itself" };
+    busy = true;
+    // RIGSTATS_UPDATE_BASE points a development copy (never the released app) at a test server.
+    const base = (!app.isPackaged && process.env.RIGSTATS_UPDATE_BASE) || `https://github.com/${REPO}/releases/download/v${version}/`, dir = path.dirname(EXE), tmp = path.join(dir, "RigStats.update.tmp"), old = EXE + ".old";
+    try {
+      const sr = await net.fetch(base + "RigStats.exe.sha256", { cache: "no-store" }); if (!sr.ok) return fail("The update's check file is missing");
+      const want = (await sr.text()).trim().toLowerCase().slice(0, 64); if (!/^[0-9a-f]{64}$/.test(want)) return fail("The update's check file is unreadable");
+      const r = await net.fetch(base + "RigStats.exe", { cache: "no-store" }); if (!r.ok || !r.body) return fail("Couldn't download the update");
+      const total = +r.headers.get("content-length") || 0, hash = crypto.createHash("sha256"), out = fs.createWriteStream(tmp); let got = 0, last = -1;
+      try {
+        for await (const chunk of r.body) {
+          const b = Buffer.from(chunk); hash.update(b); got += b.length; if (!out.write(b)) await new Promise(res => out.once("drain", res));
+          const pct = total ? Math.floor(got / total * 100) : -1; if (pct !== last) { last = pct; progress(pct); }
+        }
+      } finally { await new Promise(res => out.end(res)); }
+      if (hash.digest("hex") !== want || got < 20e6) { try { fs.unlinkSync(tmp); } catch { /* gone */ } return fail("The download didn't match the release, so nothing was changed"); }
+      // Swap the files. The running app was unpacked elsewhere, so RigStats.exe itself isn't in use.
+      try { fs.rmSync(old, { force: true }); fs.renameSync(EXE, old); } catch { try { fs.unlinkSync(tmp); } catch { /* gone */ } return fail("Rig Stats couldn't replace its own file. Close other copies of it, or move it to a folder you can change"); }
+      try { fs.renameSync(tmp, EXE); } catch { try { fs.renameSync(old, EXE); } catch { /* left as .old */ } return fail("Rig Stats couldn't put the new version in place, so it kept the old one"); }
+      return { ok: true };
+    } catch { try { fs.unlinkSync(tmp); } catch { /* gone */ } return fail("The download stopped. Check the connection and try again"); }
+  }
+  // Starts the new RigStats.exe and closes this one. The new one says it was updated.
+  // This copy only closes once the new one has started, so a failed start never leaves people with nothing open.
+  function restart(version) {
+    flush();
+    return new Promise(done => {
+      const failed = () => done({ error: "Couldn't start the new version. Open RigStats.exe again" });
+      let child; try { child = spawn(EXE, [], { detached: true, stdio: "ignore", cwd: path.dirname(EXE), env: { ...process.env, RIGSTATS_UPDATED: String(version) } }); } catch { return failed(); }
+      child.once("error", failed);
+      child.once("spawn", () => { child.unref(); done({ ok: true }); setTimeout(() => app.exit(0), 300); });
+    });
+  }
+  return { start, restart, can: () => Boolean(REPO && EXE && fs.existsSync(EXE)) };
+}
+// The copy left by the last update is removed once the new one is running.
+if (EXE) setTimeout(() => { try { fs.rmSync(EXE + ".old", { force: true }); } catch { /* still in use: next time */ } }, 15000);
 // The released app takes no launch options: they could open a debugger or redirect its traffic.
 if (app.isPackaged && (process.argv.slice(1).some(a => a.startsWith("-")) || process.env.SSLKEYLOGFILE)) {
   dialog.showErrorBox("Rig Stats", "Open Rig Stats normally, without extra launch options."); app.exit(1);
@@ -169,6 +218,11 @@ app.whenReady().then(() => {
   // No spell checker anywhere: nothing here is typed into, and it would download dictionaries from Google.
   for (const ses of [session.defaultSession, kx()]) { ses.setSpellCheckerEnabled(false); ses.setSpellCheckerLanguages([]); }
   ipcMain.on("config", e => { e.returnValue = ours(e) ? config() : {}; });
+  ipcMain.on("updated", e => { e.returnValue = ours(e) && /^\d+\.\d+\.\d+$/.test(process.env.RIGSTATS_UPDATED || "") ? process.env.RIGSTATS_UPDATED : ""; });
+  const up = updater();
+  handle("update-can", () => up.can());
+  handle("update-start", v => up.start(v, pct => { if (alive(win)) win.webContents.send("update-progress", pct); }));
+  handle("update-restart", v => up.restart(v));
   handle("load", pick); handle("sign-in", signIn); handle("sign-out", signOut); handle("account", account); handle("live", live);
   handle("save", save);
   handle("balance", async () => { const p = await page(BALANCE); return p.error ? p : tidy(box.read.parseBalance(p.html)); });
