@@ -127,10 +127,12 @@ const PoolTile = (() => {
   // Fills the tile from the rig's row. look: { style, colors } from Theme.poolLook.
   function update(t, look) {
     const r = t.row, P = Theme.get().pool, [n, u] = fmt.hash(r.hashrate).split(" "), big = ["ring", "gauge", "tank", "number"].includes(look.style);
+    const l0 = toMs(r.last_share); if (l0 && !t.shares.includes(l0)) { t.shares.push(l0); t.shares = t.shares.filter(s => Date.now() - s < 3600000).slice(-60); }
+    const pts = t.points ? t.points() : [], key = JSON.stringify([look, P.show, r.hashrate, r.h24, r.valid, r.coin, t.shares.length, pts.length, pts[pts.length - 1]?.[0], t.fake ? 0 : Math.floor(Date.now() / 60000)]);
+    if (key === t.key) return; t.key = key;
     t.style = look.style; [1, 2, 3].forEach(i => look.colors ? t.tile.style.setProperty("--p" + i, look.colors[i - 1]) : t.tile.style.removeProperty("--p" + i));
     t.num.firstChild.textContent = n; t.unit.textContent = (u || "") + (P.show.avg && !big && r.h24 !== null ? " · 24 h " + fmt.hash(r.h24) : "");
     t.coin.textContent = r.coin || ""; t.coin.hidden = !P.show.coin || !r.coin; t.dot.hidden = !P.show.dot;
-    const l = toMs(r.last_share); if (l && !t.shares.includes(l)) { t.shares.push(l); t.shares = t.shares.filter(s => Date.now() - s < 3600000).slice(-60); }
     viz(t);
   }
   function make(row, fake = false) {
@@ -164,13 +166,13 @@ const Pool = (() => {
   function series(k) { const mine = hist.get(k) || [], theirs = charts.get(k)?.pts || [], from = mine.length ? mine[0][0] : Infinity; return [...theirs.filter(p => p[0] < from), ...mine]; }
   function paint(t) {
     const r = t.row, P = Theme.get().pool; PoolTile.update(t, Theme.poolLook(r.worker));
-    t.sub.textContent = `${r.coin ? r.coin + ", " : ""}${fmt.hash(r.hashrate)}`;
-    t.pay.textContent = S.showEarnings && r.daily !== null ? `${fmt.money(r.daily)} a day` : "";
+    put(t.sub, `${r.coin ? r.coin + ", " : ""}${fmt.hash(r.hashrate)}`);
+    put(t.pay, S.showEarnings && r.daily !== null ? `${fmt.money(r.daily)} a day` : "");
     t.ls.hidden = !P.show.last; ago(t);
   }
   function ago(t) {
     const ms = toMs(t.row.last_share), late = ms !== null && Date.now() - ms > LATE;
-    t.ls.textContent = ms === null ? "" : `Last share ${fmt.ago(ms)}`; t.node.classList.toggle("late", late);
+    put(t.ls, ms === null ? "" : `Last share ${fmt.ago(ms)}`); if (t.node.classList.contains("late") !== late) t.node.classList.toggle("late", late);
   }
   // The pop, like the money animation: the tile bumps and glows, coins burst out and the number of shares floats up.
   // Studio can make it a glow only, or turn it off.
@@ -235,6 +237,7 @@ const Pool = (() => {
   // Keeps "Last share" current between readings. With sample rigs, shares come in now and then so the pop can be seen.
   setInterval(() => {
     for (const t of tiles.values()) {
+      if (document.hidden) continue;
       if (acctNow?.kind === "sample" && Math.random() < .07) { const add = 1 + (Math.random() < .3); t.row = { ...t.row, valid: (t.row.valid || 0) + add, last_share: Date.now() }; shares(t, t.row); paint(t); pop(t, add); }
       else ago(t);
     }
@@ -262,9 +265,11 @@ const Pool = (() => {
     } finally { polling = false; }
   }
   setInterval(poll, 20000);
-  return { draw, clear, poll, restyle: () => tiles.forEach(paint), tiles: () => [...tiles.values()] };
+  return { draw, clear, poll, restyle: () => tiles.forEach(t => { t.key = null; paint(t); }), tiles: () => [...tiles.values()] };
 })();
 
+// Sets text only when it's different, so unchanged numbers don't make the page redraw.
+const put = (n, text) => { if (n.textContent !== text) n.textContent = text; };
 // Fans are kept between refreshes so a rig that drops is seen to coast to a stop.
 let lastWall = null;
 function drawWall(rows, a) {
@@ -291,8 +296,8 @@ function drawWall(rows, a) {
       const fan = makeFan(r.coin || (a.kind ? "" : a.coin.toUpperCase()), r.worker), sub = el("em", { class: "read" }), pay = el("em", { class: "pay" }), node = el("button", { class: "rig", onclick: () => openRig(f.row, a) });
       node.append(fan.node, el("strong", { title: r.worker }, r.worker), sub, pay); f = { fan, sub, pay, node }; fans.set(k, f);
     }
-    const on = isOnline(r, S.offlineMinutes); f.row = r; f.node.classList.toggle("down", !on); f.sub.textContent = on ? reading(r) || "Running" : "Stopped";
-    f.pay.textContent = S.showEarnings && r.daily !== null && on ? `${fmt.money(r.daily)} a day` : on && r.calc && S.showEarnings ? "Calculating pay" : "";
+    const on = isOnline(r, S.offlineMinutes); f.row = r; f.node.classList.toggle("down", !on); put(f.sub, on ? reading(r) || "Running" : "Stopped");
+    put(f.pay, S.showEarnings && r.daily !== null && on ? `${fmt.money(r.daily)} a day` : on && r.calc && S.showEarnings ? "Calculating pay" : "");
     if (wall.children[i] !== f.node) wall.insertBefore(f.node, wall.children[i] || null);
     f.fan.node.style.setProperty("--i", i); f.fan.set(on, r);
   });

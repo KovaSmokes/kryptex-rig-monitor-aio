@@ -40,7 +40,7 @@ header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:20px 0}he
 .fan.down .rgb{opacity:.2!important;filter:saturate(.1)!important}
 .fan[data-fx=off] .light{opacity:.16;filter:saturate(.2)}
 @keyframes breathe{50%{opacity:.4}}@keyframes hue{to{filter:hue-rotate(360deg)}}@keyframes chase{to{transform:rotate(360deg)}}
-[data-motion=off] .fan *{animation:none!important}
+[data-motion=off] .fan *{animation:none!important}[data-away=on] *{animation-play-state:paused!important}
 .fan.down .light{animation:none!important;opacity:.22;filter:saturate(.15)}.fan.down .move{opacity:.45}.fan.down[data-viz=fan] .light{opacity:1;filter:none}.fan.down[data-viz=fan] .line{stroke:var(--bad);stroke-width:3}.fan.down[data-viz=fan] .halo{opacity:0}.fan.down text{opacity:.6}
 #key{font-size:14px}
 

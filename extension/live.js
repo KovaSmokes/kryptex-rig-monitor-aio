@@ -35,7 +35,7 @@ const Live = (() => {
     const sent = globalThis.desktop?.web ? desktop.sentAt() : 0;
     if (sent && Date.now() - sent > 5 * 60000) { $("updated").classList.remove("live"); $("updated").textContent = `Last numbers from the PC ${fmt.ago(sent)}`; return; }
     const on = Date.now() - goodAt < 20000, s = Math.round((Date.now() - changedAt) / 1000); $("updated").classList.toggle("live", on);
-    $("updated").textContent = !goodAt ? "Connecting" : !on ? `Last reading ${fmt.ago(goodAt)}` : `Live, changed ${s < 5 ? "just now" : s < 60 ? s + " s ago" : fmt.ago(changedAt)}`;
+    const text = !goodAt ? "Connecting" : !on ? `Last reading ${fmt.ago(goodAt)}` : `Live, changed ${s < 5 ? "just now" : s < 60 ? s + " s ago" : fmt.ago(changedAt)}`; if ($("updated").textContent !== text) $("updated").textContent = text;
   }
   setInterval(tick, 2500);
   return { tick, reset() { goodAt = 0; key = ""; balAt = 0; }, good() { goodAt = Date.now(); if (!changedAt || !key) changedAt = goodAt; stamp(); } };

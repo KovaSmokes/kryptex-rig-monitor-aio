@@ -31,6 +31,8 @@ function allowed(d) {
   if (u.protocol !== "https:" && u.protocol !== "wss:") return false;
   const p = clean(decodeURIComponent(u.pathname)), read = ["GET", "HEAD", "OPTIONS"].includes(d.method), kryptex = /(^|\.)kryptex\.com$/i.test(u.hostname);
   if (d.resourceType === "mainFrame") return u.origin === SITE && (isSignIn(p) || (p === HARDWARE && alive(viewer) && d.webContentsId === viewer.webContents.id));
+  // The hidden Hardware page is only read for its text, so it loads no pictures, fonts or media.
+  if (alive(viewer) && d.webContentsId === viewer.webContents.id && ["image", "font", "media"].includes(d.resourceType)) return false;
   if (!kryptex) return true; // Parts of the sign-in page, such as a CAPTCHA. Kryptex's cookie is never sent there.
   if (!read) return u.origin === SITE && isSignIn(p);
   if (/(^|\/)site(\/|$)/i.test(p)) return u.origin === SITE && (p === HARDWARE || p === BALANCE || p === PROFILE);
@@ -57,7 +59,7 @@ async function page(p) {
 let seen = { data: null, key: "", changed: 0, read: 0 }, pool = [], poolAt = 0;
 function reader() {
   if (alive(viewer)) return false;
-  viewer = new BrowserWindow({ show: false, width: 1280, height: 900, focusable: false, skipTaskbar: true, webPreferences: { partition: "persist:kryptex", sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false, backgroundThrottling: false } });
+  viewer = new BrowserWindow({ show: false, width: 1280, height: 900, focusable: false, skipTaskbar: true, webPreferences: { partition: "persist:kryptex", sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false, backgroundThrottling: false, spellcheck: false, webgl: false } });
   lock(viewer.webContents); viewer.webContents.setAudioMuted(true); viewerAt = Date.now(); viewer.loadURL(SITE + HARDWARE).catch(() => {}); return true;
 }
 async function peek() {
@@ -111,7 +113,7 @@ function lock(wc) {
 }
 function signIn() {
   if (alive(login)) return login.focus();
-  login = new BrowserWindow({ width: 560, height: 760, parent: win, modal: true, autoHideMenuBar: true, minimizable: false, maximizable: false, title: "Sign in to Kryptex", backgroundColor: "#ffffff", webPreferences: { partition: "persist:kryptex", sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false } });
+  login = new BrowserWindow({ width: 560, height: 760, parent: win, modal: true, autoHideMenuBar: true, minimizable: false, maximizable: false, title: "Sign in to Kryptex", backgroundColor: "#ffffff", webPreferences: { partition: "persist:kryptex", sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false, spellcheck: false } });
   const wc = login.webContents; lock(wc);
   login.on("page-title-updated", e => e.preventDefault());
   // Once Kryptex accepts the sign-in it sends the browser to the account. Stop there and close, so no account page ever loads.
@@ -136,7 +138,12 @@ async function signOut() {
 const file = () => path.join(app.getPath("userData"), "rig-stats.json");
 let data = null;
 function load() { if (!data) { try { data = JSON.parse(fs.readFileSync(file(), "utf8")); } catch { data = {}; } } return data; }
-function save(o) { if (!o || typeof o !== "object") return; Object.assign(load(), tidy(o)); fs.writeFileSync(file() + ".tmp", JSON.stringify(data)); fs.renameSync(file() + ".tmp", file()); }
+// The page asks for a few keys at a time. Sending only those keeps the streak history (the biggest part) from being copied on every read.
+const pick = keys => { const all = load(); return Array.isArray(keys) ? Object.fromEntries(keys.filter(k => typeof k === "string" && Object.hasOwn(all, k)).map(k => [k, all[k]])) : all; };
+// Changes are kept in memory straight away and written to disk at most every 2 seconds, and always before the app closes.
+let writeTimer = null;
+function flush() { clearTimeout(writeTimer); writeTimer = null; if (!data) return; try { fs.writeFileSync(file() + ".tmp", JSON.stringify(data)); fs.renameSync(file() + ".tmp", file()); } catch { /* tried again with the next change */ } }
+function save(o) { if (!o || typeof o !== "object") return; Object.assign(load(), tidy(o)); if (!writeTimer) writeTimer = setTimeout(flush, 2000); }
 function config() {
   const dir = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(process.execPath);
   try { const c = JSON.parse(fs.readFileSync(path.join(dir, "rig-stats-config.json"), "utf8").replace(/^\uFEFF/, "")); return c && typeof c === "object" ? c : {}; } catch { return {}; }
@@ -150,15 +157,19 @@ async function miningUser() {
 }
 const ours = e => alive(win) && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame;
 const handle = (name, fn) => ipcMain.handle(name, (e, ...a) => { if (!ours(e)) throw new Error("denied"); return fn(...a); });
-const prefs = () => ({ preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: !app.isPackaged, backgroundThrottling: false });
+// backgroundThrottling stays off so the checks, alerts and Share to phones keep running while the window is minimized.
+// The page is told itself when nobody can see it (see "away" below) and stops drawing then.
+const prefs = () => ({ preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: !app.isPackaged, backgroundThrottling: false, spellcheck: false, v8CacheOptions: "bypassHeatCheck" });
 function ownWindow(o) {
   const w = new BrowserWindow({ minWidth: 420, minHeight: 480, backgroundColor: "#181e26", icon: path.join(__dirname, "ui/icons/128.png"), webPreferences: prefs(), ...o });
   lock(w.webContents); w.webContents.on("will-navigate", e => e.preventDefault()); return w;
 }
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null); app.setAppUserModelId("rigstats.unofficial"); guard(kx());
+  // No spell checker anywhere: nothing here is typed into, and it would download dictionaries from Google.
+  for (const ses of [session.defaultSession, kx()]) { ses.setSpellCheckerEnabled(false); ses.setSpellCheckerLanguages([]); }
   ipcMain.on("config", e => { e.returnValue = ours(e) ? config() : {}; });
-  handle("load", load); handle("sign-in", signIn); handle("sign-out", signOut); handle("account", account); handle("live", live);
+  handle("load", pick); handle("sign-in", signIn); handle("sign-out", signOut); handle("account", account); handle("live", live);
   handle("save", save);
   handle("balance", async () => { const p = await page(BALANCE); return p.error ? p : tidy(box.read.parseBalance(p.html)); });
   handle("report", async () => { const p = await page(HARDWARE); return p.error ? p.error : box.read.pageReport(p.html); });
@@ -177,13 +188,21 @@ app.whenReady().then(() => {
     if ((url.origin !== POOL && !minutes) || url.username || url.password) throw new Error("denied");
     try { const r = await session.defaultSession.fetch(url.href, { credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(20000) }); return { status: r.status, url: r.url, body: await r.text() }; } catch { return { failed: true }; }
   });
-  win = ownWindow({ width: 1320, height: 900, title: "Rig Stats" });
+  win = ownWindow({ width: 1320, height: 900, title: "Rig Stats", show: false });
+  win.once("ready-to-show", () => win.show());
+  // Minimized or hidden: the page pauses its animations and stops refreshing what's on screen. The hidden Hardware page
+  // keeps being followed from here, so alerts, streaks and Share to phones still get fresh numbers.
+  let follow = null;
+  const away = on => { if (!alive(win)) return; win.webContents.send("away", on); clearInterval(follow); follow = on ? setInterval(() => live().catch(() => {}), 15000) : null; };
+  win.on("minimize", () => away(true)); win.on("hide", () => away(true));
+  win.on("restore", () => away(false)); win.on("show", () => away(win.isMinimized()));
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (RELEASES && url === RELEASES) shell.openExternal(url);
     else if (url.startsWith(POOL + "/") || url === SITE + "/") shell.openExternal(url);
     return { action: "deny" };
   });
-  win.on("closed", () => { win = null; app.exit(0); });
+  win.on("closed", () => { win = null; flush(); app.exit(0); });
   win.loadFile(path.join(__dirname, "ui/dashboard.html"));
 });
+app.on("before-quit", flush);
 app.on("second-instance", () => { if (alive(win)) { if (win.isMinimized()) win.restore(); win.focus(); } });

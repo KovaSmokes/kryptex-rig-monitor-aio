@@ -4,7 +4,8 @@
  "description": "Read-only view of your Kryptex rigs (unofficial)",
  "main": "main.js",
  "scripts": {
-  "test": "echo \"Error: no test specified\" && exit 1"
+  "test": "echo \"Error: no test specified\" && exit 1",
+  "postinstall": "node portable.js"
  },
  "keywords": [],
  "author": "Rig Stats",

@@ -68,12 +68,13 @@ function parseBalance(html) {
   const btc = text.match(/(\d+\.\d+)\s*BTC/), fiat = text.match(/≈\s*(\D{0,4}\s?\d[\d\s.,]*(?:\s?[^\s\d\w]|\s?[A-Z]{3}\b)?)/);
   return { btc: btc ? btc[1] : null, fiat: fiat ? fiat[1].trim() : null };
 }
+const SAMPLE_SHARE = Math.floor(Date.now() / 1000) - 9;
 const SAMPLE = { kind: "sample", coin: "sample", address: "sample", name: "Sample rigs" };
 function sampleRows() {
   return [["Counter PC", "prl", 1, 41e6, 1.02, 1.1], ["Back office", "prl", 1, 38e6, .93, 1.02], ["Garage 1", "prl", 1, 118e6, 1.05, 3.2], ["Garage 2", "prl", 1, 121e6, .99, 3.3], ["Garage 3", "prl", 0, 116e6, 0, 0], ["Loft", "qtc", 1, 92e7, .71, 1.9], ["Workshop", "qtc", 1, 131e7, 1.08, 2.8], ["Van", "erg", 1, 17e7, .48, .6], ["Spare", "erg", 1, 21e7, 1, .9]]
     .map(([name, coin, on, avg, load, d]) => normalize({ name, coin, scheme: "pps+", is_online: !!on, avg_hashrate_30m: avg * load, avg_hashrate_24h: avg, profit_daily: d, profit_monthly: d * 30, valid: Math.round(1800 * load), stale: 4, invalid: on ? 0 : 2, agent: "Sample miner" })).map((r, n) => Object.assign(r, r.flag ? { temp: 58 + n * 3, watts: 70 + n * 31 } : {}))
     // Two rigs mining straight to the pool, outside the Kryptex app.
-    .concat([["Arc B580", 386e5, 379e5, .48], ["Den PC", 712e5, 664e5, .86]].map(([name, now, avg, d]) => Object.assign(normalize({ name, coin: "prl", scheme: "pps+", is_online: true, avg_hashrate_30m: now, avg_hashrate_24h: avg, profit_daily: d, profit_monthly: d * 30.4, valid: 1674, stale: 4, invalid: 0, last_share: Math.floor(Date.now() / 1000) - 9, agent: "ARCMiner" }), { pool: true })));
+    .concat([["Arc B580", 386e5, 379e5, .48], ["Den PC", 712e5, 664e5, .86]].map(([name, now, avg, d]) => Object.assign(normalize({ name, coin: "prl", scheme: "pps+", is_online: true, avg_hashrate_30m: now, avg_hashrate_24h: avg, profit_daily: d, profit_monthly: d * 30.4, valid: 1674, stale: 4, invalid: 0, last_share: SAMPLE_SHARE, agent: "ARCMiner" }), { pool: true })));
 }
 async function accountRigs() {
   if (globalThis.desktop) {

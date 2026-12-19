@@ -26,7 +26,7 @@ function glowBlades(n = 9, solid = false) {
 }
 const TURN = [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], BACK = [{ transform: "rotate(0deg)" }, { transform: "rotate(-360deg)" }];
 // A line of light whose length follows the load. full: its whole length.
-function meter(shape, full) { shape.setAttribute("stroke-dasharray", full); shape.setAttribute("stroke-dashoffset", full); return k => shape.setAttribute("stroke-dashoffset", full * (1 - k)); }
+function meter(shape, full) { shape.setAttribute("stroke-dasharray", full); shape.setAttribute("stroke-dashoffset", full); let was = ""; return k => { const v = (full * (1 - k)).toFixed(1); if (v !== was) { was = v; shape.setAttribute("stroke-dashoffset", v); } }; }
 const lit = (id, extra) => ({ fill: "none", stroke: `url(#${id})`, "stroke-linecap": "round", class: "line", ...extra });
 
 const STYLES = {
@@ -182,7 +182,7 @@ function makeFan(label, rig = null, force = null) {
   }
   return { node, money, set(on, r) {
     const now = num(r?.hashrate) || 0, avg = num(r?.h24), hot = num(r?.temp), load = avg > 0 ? Math.max(0, Math.min(1.3, now / avg)) : hot !== null ? Math.max(.05, Math.min(1.1, (hot - 20) / 65)) : 1;
-    word.textContent = hot !== null && on ? Math.round(hot) + "°" : label.slice(0, 5); node.classList.toggle("down", !on);
+    const w = hot !== null && on ? Math.round(hot) + "°" : label.slice(0, 5); if (word.textContent !== w) word.textContent = w; if (node.classList.contains("down") === on) node.classList.toggle("down", !on);
     s.level(on ? Math.max(.03, Math.min(1, load)) : look.viz === "fan" ? 1 : .04);
     const k = [on, hot, r?.watts, r?.daily].join(); if (look.fx === "react" && key !== null && k !== key && !still) node.animate([{ filter: "brightness(2.1) saturate(1.4)" }, { filter: "brightness(1)" }], { duration: 1100, easing: "ease-out" }); key = k;
     const to = on ? .25 + .6 * load : 0; if (last === null || Math.abs(to - last) > .02) { last = to; ramp(to); }
