@@ -71,7 +71,9 @@ function parseBalance(html) {
 const SAMPLE = { kind: "sample", coin: "sample", address: "sample", name: "Sample rigs" };
 function sampleRows() {
   return [["Counter PC", "prl", 1, 41e6, 1.02, 1.1], ["Back office", "prl", 1, 38e6, .93, 1.02], ["Garage 1", "prl", 1, 118e6, 1.05, 3.2], ["Garage 2", "prl", 1, 121e6, .99, 3.3], ["Garage 3", "prl", 0, 116e6, 0, 0], ["Loft", "qtc", 1, 92e7, .71, 1.9], ["Workshop", "qtc", 1, 131e7, 1.08, 2.8], ["Van", "erg", 1, 17e7, .48, .6], ["Spare", "erg", 1, 21e7, 1, .9]]
-    .map(([name, coin, on, avg, load, d]) => normalize({ name, coin, scheme: "pps+", is_online: !!on, avg_hashrate_30m: avg * load, avg_hashrate_24h: avg, profit_daily: d, profit_monthly: d * 30, valid: Math.round(1800 * load), stale: 4, invalid: on ? 0 : 2, agent: "Sample miner" })).map((r, n) => Object.assign(r, r.flag ? { temp: 58 + n * 3, watts: 70 + n * 31 } : {}));
+    .map(([name, coin, on, avg, load, d]) => normalize({ name, coin, scheme: "pps+", is_online: !!on, avg_hashrate_30m: avg * load, avg_hashrate_24h: avg, profit_daily: d, profit_monthly: d * 30, valid: Math.round(1800 * load), stale: 4, invalid: on ? 0 : 2, agent: "Sample miner" })).map((r, n) => Object.assign(r, r.flag ? { temp: 58 + n * 3, watts: 70 + n * 31 } : {}))
+    // Two rigs mining straight to the pool, outside the Kryptex app.
+    .concat([["Arc B580", 386e5, 379e5, .48], ["Den PC", 712e5, 664e5, .86]].map(([name, now, avg, d]) => Object.assign(normalize({ name, coin: "prl", scheme: "pps+", is_online: true, avg_hashrate_30m: now, avg_hashrate_24h: avg, profit_daily: d, profit_monthly: d * 30.4, valid: 1674, stale: 4, invalid: 0, last_share: Math.floor(Date.now() / 1000) - 9, agent: "ARCMiner" }), { pool: true })));
 }
 async function accountRigs() {
   if (globalThis.desktop) {
@@ -131,9 +133,15 @@ async function poolRigs() {
   poolLists = { at: Date.now(), key: user, rows: [...by.values()] };
   return poolLists.rows;
 }
-const plusPool = (pool, extra) => { const names = new Set(pool.map(r => r.worker)); return [...pool, ...extra.filter(r => !names.has(r.worker))]; };
+// A rig on both lists keeps Kryptex's own pay from the Hardware page, with the pool's fresher hashrate and shares.
+const plusPool = (pool, extra) => {
+  const by = new Map(extra.map(r => [r.worker, r])), names = new Set(pool.map(r => r.worker));
+  return [...pool.map(r => { const x = by.get(r.worker); return x ? { ...r, ...x, daily: r.daily ?? x.daily, monthly: r.monthly ?? x.monthly } : r; }), ...extra.filter(r => !names.has(r.worker))];
+};
 let lastPool = [];
 async function finish(pcs, pool, daily) {
+  // Everything not listed as a Kryptex app PC mines straight to the pool: from the Hardware page's pool list or the pool's own worker list.
+  pool = pool.map(r => ({ ...r, pool: true }));
   lastPool = pool;
   if (pcs.meta.sign && pcs.meta.sign !== fmt.sign) { fmt.sign = pcs.meta.sign; await chrome.storage.local.set({ sign: fmt.sign }); }
   const pcNames = new Set(pcs.rows.map(r => r.worker)), rows = [...pcs.rows, ...pool.filter(r => !pcNames.has(r.worker))], names = new Set(rows.map(r => r.worker)), week = new Set(lastDays(7));
@@ -198,7 +206,7 @@ const api = {
   // The API documents a total count but no page parameter for workers, so ask for
   // further pages only while rows are missing, and stop if nothing new arrives.
   async workers(a) {
-    if (a.kind === "sample") return { count: 9, rows: sampleRows() };
+    if (a.kind === "sample") { const rows = sampleRows(); return { count: rows.length, rows }; }
     if (a.kind === "account") return accountRigs();
     const path = `/${enc(a.coin)}/api/v3/miner/workers/${enc(a.address)}`;
     const first = await getJSON(path);
@@ -311,6 +319,9 @@ const KEEP_DAYS = 3660, QUARTER = 15 * 60000;
 function plus(arr, i, v) { while (arr.length < i + 2) arr.push(0); if (v !== null) { arr[i] = +(arr[i] + v).toFixed(2); arr[i + 1]++; } }
 function logReading(log, rows, offlineMinutes, complete, quarters = {}, minutes = {}) {
   const today = dayKey(Date.now()), recent = new Set(lastDays(7)), oldest = dayKey(Date.now() - KEEP_DAYS * 864e5), slot = Math.floor(Date.now() / QUARTER), now = new Map();
+  // Page labels that an older version read as rigs ("Profitability") are cleared from the history.
+  for (const l of [log, quarters, minutes]) for (const n of Object.keys(l)) if (typeof notRig === "function" && notRig(n)) delete l[n];
+  rows = rows.filter(r => typeof notRig !== "function" || !notRig(r.worker));
   for (const r of rows) {
     const on = isOnline(r, offlineMinutes), x = now.get(r.worker) || { on: false, e: 0, k: true, t: null, w: null };
     now.set(r.worker, { on: x.on || on, e: x.e + (on ? r.daily || 0 : 0), k: x.k && !(on && r.daily === null),

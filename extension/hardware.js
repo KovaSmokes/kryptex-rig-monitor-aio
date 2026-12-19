@@ -22,6 +22,8 @@ const rowish = t => !SUMMARY.test(t) && /\/\s*mo\b|°\s*[CF]|calculating/i.test(
 
 // A list is only trusted if it agrees with the page: when Kryptex says PCs are online, most of them must show a reading.
 const trusted = r => r.rows.length > 0 && r.rows.filter(x => x.flag).length >= (r.meta.online || 0) * .6;
+// Words Kryptex uses as labels on the Hardware page, never as rig names. Also matches "Profitability (2)" from older readings.
+const notRig = n => /^(?:profitability|power usage|power|hashrate|total hashrate|balance|earnings|income|online|offline|readings|devices|status|computers|hardware)(?:\s*\(\d+\))?$/i.test(String(n || "").trim());
 function readComputers(source) {
   const html = source.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style|template|noscript|svg)\b[\s\S]*?<\/\1>/gi, " ");
   const links = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)].map(m => ({ at: m.index, end: m.index + m[0].length, href: decode((m[1].match(/href\s*=\s*["']([^"']*)/i) || [])[1] || ""), name: plain(m[2]) }))
@@ -42,6 +44,8 @@ function readComputers(source) {
     if (head >= 0) tok.forEach((t, i) => { if (i && (/calculating/i.test(t) || /\/\s*mo\b/.test(t) || (/^[^\w]?\d[\d.,]*$/.test(t) && /^\/\s*mo\b/.test(tok[i + 1] || ""))) && !rowish(tok[i - 1]) && !/^[^\w]?\d[\d.,]*$/.test(tok[i - 1])) at.push(i - 1); });
     if (at.length > rows.length) { first = from; rows = at.map((i, k) => { const t = tok.slice(i + 1, at[k + 1] ?? i + 14).join(" "); return readRow(tok[i], t, ""); }); }
   }
+  // Summary labels at the top of the page (Profitability, Power usage...) can look like a name followed by a reading.
+  rows = rows.filter(r => !notRig(r.worker));
   const used = new Map();
   rows.forEach(r => { const n = (used.get(r.worker) || 0) + 1; used.set(r.worker, n); if (n > 1) r.worker += ` (${n})`; });
   const top = plain(html.slice(0, first)), m = (re, i = 1) => amount((top.match(re) || [])[i] || "x");

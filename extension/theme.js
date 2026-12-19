@@ -1,7 +1,7 @@
 "use strict";
 // Themes: one plain object describes the whole look. Everything read from storage or a share code goes through clean().
 const THEME_LISTS = {
-  viz: { fan: "Fan", card: "Graphics card", reactor: "Reactor", gauge: "Gauge", tank: "Tank", crystal: "Crystal", bars: "Equalizer", planet: "Planet", succubus: "Tribal heart", sbat: "Bat heart", sflame: "Flame heart", stail: "Tail heart" },
+  viz: { fan: "Fan", card: "Graphics card", reactor: "Reactor", gauge: "Gauge", tank: "Tank", crystal: "Crystal", bars: "Equalizer", planet: "Planet", succubus: "Tribal heart", sbat: "Bat heart", sflame: "Flame heart", stail: "Tail heart", grid: "Grid" },
   fx: { temp: "Temperature", solid: "Solid", breathe: "Breathing", cycle: "Color cycle", wave: "Wave", spin: "Chase", react: "Reactive", off: "Lights off" },
   font: { saira: "Saira", wide: "Saira wide", system: "Windows", mono: "Monospace", serif: "Serif" },
   bg: { plain: "Plain", glow: "Glow", grid: "Grid", stripes: "Stripes", image: "My picture" },
@@ -12,12 +12,17 @@ const THEME_LISTS = {
   cards: { cards: "Cards", list: "List" },
   layout: { side: "Sidebar", top: "Top list" },
   paint: { theme: "Match theme", lights: "Light colors", own: "My colors" },
+  pstyle: { graph: "Graph", ring: "Ring", bars: "Bars", pulse: "Pulse", gauge: "Gauge", tank: "Tank", grid: "Share grid", number: "Number only" },
+  ppaint: { lights: "Match rig lights", own: "My colors" },
+  ppop: { coins: "Coins", glow: "Glow only", off: "Off" },
 };
 const FONTS = { saira: ['Saira,"Segoe UI",sans-serif', "100%"], wide: ['Saira,"Segoe UI",sans-serif', "118%"], system: ['"Segoe UI",system-ui,sans-serif', "100%"], mono: ['Consolas,"Cascadia Mono",monospace', "100%"], serif: ['Georgia,"Times New Roman",serif', "100%"] };
 const PARTS = { headline: "Headline", totals: "Totals", reading: "Temperature and power on rigs", pay: "Pay on rigs", streaks: "Consistency board", table: "Every rig table" };
 const STREAK = { shape: "bars", paint: "theme", days: 30, size: 5, kept: "#f3b950", part: "#b9925a", miss: "#ff8174", blank: true, glow: false, flow: false };
 const MARKET = { style: "candles", up: "#2fc48d", down: "#ff5d6c", avg: "#f3b950", ma: true, malen: 7, grid: true, last: true, hollow: false, height: "m", detail: "normal", cards: "list", layout: "side", spark: true, stats: true };
-const BASE = { name: "Gunmetal", bg: "#181e26", panel: "#212934", text: "#eef2f6", accent: "#f3b950", graph: "#5b9dff", lights: ["#5b9dff", "#b977e0", "#f3b950"], viz: "fan", fx: "temp", blades: false, streak: STREAK, market: MARKET, speed: 5, glow: 5, size: 5, corners: 5, font: "saira", back: "plain", dim: 60, motion: true, cash: true, hide: [], rigs: {} };
+// Pool miners: tile style, colors (the rig lights or their own), POOL tag color ("" is the accent), what shows, and the share animation.
+const POOL_LOOK = { style: "graph", paint: "lights", colors: ["#5b9dff", "#b977e0", "#f3b950"], tag: "", show: { avg: true, coin: true, last: true, dot: true }, pop: "coins" };
+const BASE = { name: "Gunmetal", bg: "#181e26", panel: "#212934", text: "#eef2f6", accent: "#f3b950", graph: "#5b9dff", lights: ["#5b9dff", "#b977e0", "#f3b950"], viz: "fan", fx: "temp", blades: false, streak: STREAK, market: MARKET, speed: 5, glow: 5, size: 5, corners: 5, font: "saira", back: "plain", dim: 60, motion: true, cash: true, hide: [], rigs: {}, pool: POOL_LOOK, prigs: {} };
 const PRESETS = [BASE,
   { ...BASE, name: "Magma", bg: "#1d1210", panel: "#2c1b17", text: "#fbeee6", accent: "#ff8a3d", graph: "#ffb066", lights: ["#8f1d14", "#ff4b1f", "#ffc24a"], viz: "reactor", back: "glow" },
   { ...BASE, name: "Glacier", bg: "#0f2029", panel: "#17303c", text: "#e8f7fb", accent: "#6fe0ee", graph: "#8fd3ff", lights: ["#2a7fd6", "#57d3ea", "#e9fbff"], viz: "tank", fx: "breathe" },
@@ -51,6 +56,10 @@ const Theme = (() => {
     const mk = t.market && typeof t.market === "object" ? t.market : {}; o.market = { style: pick(mk.style, THEME_LISTS.chart, "candles"), up: hex(mk.up, MARKET.up), down: hex(mk.down, MARKET.down), avg: hex(mk.avg, MARKET.avg), ma: mk.ma !== false, malen: [7, 14, 30].includes(mk.malen) ? mk.malen : 7, grid: mk.grid !== false, last: mk.last !== false, hollow: mk.hollow === true, height: pick(mk.height, THEME_LISTS.height, "m"), detail: pick(mk.detail, THEME_LISTS.detail, "normal"), cards: mk.layout ? pick(mk.cards, THEME_LISTS.cards, "list") : "list", layout: pick(mk.layout, THEME_LISTS.layout, "side"), spark: mk.spark !== false, stats: mk.stats !== false };
     const k = t.streak && typeof t.streak === "object" ? t.streak : {}; o.streak = { shape: pick(k.shape, THEME_LISTS.shape, "bars"), paint: pick(k.paint, THEME_LISTS.paint, "theme"), days: [7, 14, 30, 60, 90].includes(k.days) ? k.days : 30, size: int(k.size, 1, 10, 5), kept: hex(k.kept, STREAK.kept), part: hex(k.part, STREAK.part), miss: hex(k.miss, STREAK.miss), blank: k.blank !== false, glow: k.glow === true, flow: k.flow === true };
     o.hide = (Array.isArray(t.hide) ? t.hide : []).filter(k => Object.hasOwn(PARTS, k)); o.rigs = {};
+    const pl = t.pool && typeof t.pool === "object" ? t.pool : {}, ps = pl.show && typeof pl.show === "object" ? pl.show : {};
+    o.pool = { style: pick(pl.style, THEME_LISTS.pstyle, "graph"), paint: pick(pl.paint, THEME_LISTS.ppaint, "lights"), colors: lights(pl.colors, POOL_LOOK.colors), tag: pl.tag ? hex(pl.tag, "") : "", show: { avg: ps.avg !== false, coin: ps.coin !== false, last: ps.last !== false, dot: ps.dot !== false }, pop: pick(pl.pop, THEME_LISTS.ppop, "coins") };
+    o.prigs = {};
+    for (const [n, r] of Object.entries(t.prigs && typeof t.prigs === "object" ? t.prigs : {}).slice(0, 200)) if (r && typeof r === "object" && n !== "__proto__") { const x = {}; if (r.style) x.style = pick(r.style, THEME_LISTS.pstyle, o.pool.style); if (r.colors) x.colors = lights(r.colors, o.pool.colors); if (Object.keys(x).length) o.prigs[n.slice(0, 80)] = x; }
     for (const [n, r] of Object.entries(t.rigs && typeof t.rigs === "object" ? t.rigs : {}).slice(0, 200)) if (r && typeof r === "object" && n !== "__proto__") { const x = {}; if (r.viz) x.viz = pick(r.viz, THEME_LISTS.viz, o.viz); if (r.fx) x.fx = pick(r.fx, THEME_LISTS.fx, o.fx); if (r.lights) x.lights = lights(r.lights, o.lights); if (typeof r.blades === "boolean") x.blades = r.blades; if (Object.keys(x).length) o.rigs[n.slice(0, 80)] = x; }
     return o;
   }
@@ -68,19 +77,22 @@ const Theme = (() => {
     for (const k in v) set("--" + k, v[k]);
     set("--r", t.corners + "px"); set("--font", FONTS[t.font][0]); set("--wdth", FONTS[t.font][1]); set("--glow", t.glow / 10); set("--fxs", (11 - t.speed) * .9 + "s"); set("--scale", .55 + t.size * .09); set("--dim", t.dim + "%");
     const k = t.streak, own = k.paint === "own"; set("--kept", own ? k.kept : t.accent); set("--part", own ? k.part : t.accent); set("--miss", own ? k.miss : v.bad); set("--sh", 10 + k.size * 2.4 + "px"); root.dataset.flow = k.flow ? "on" : "off";
+    const pc = t.pool.paint === "own" ? t.pool.colors : t.lights, tag = t.pool.tag || t.accent; pc.forEach((c, i) => set("--p" + (i + 1), c)); set("--ptag", tag); set("--on-ptag", contrast(tag, "#101418") >= contrast(tag, "#ffffff") ? "#101418" : "#ffffff");
     const mk = t.market; set("--up", readable(mk.up, on, 3)); set("--down", readable(mk.down, on, 3)); set("--avg", readable(mk.avg, on, 2.5)); for (const d of ["up", "down"]) set("--on-" + d, contrast(readable(mk[d], on, 3), "#ffffff") >= 3.6 ? "#ffffff" : "#0d1117");
     set("--picture", picture && t.back === "image" ? `url("${picture}")` : "none"); root.style.colorScheme = dark ? "dark" : "light"; root.dataset.back = t.back === "image" && !picture ? "plain" : t.back; root.dataset.motion = t.motion ? "on" : "off"; root.dataset.hide = t.hide.join(" ");
   }
+  // A pool miner's own style and colors, if it has them, over the pool miners' look.
+  const poolLook = name => { const r = name && Object.hasOwn(cur.prigs, name) ? cur.prigs[name] : {}; return { style: r.style || cur.pool.style, colors: r.colors || null }; };
   const look = name => { const r = name && Object.hasOwn(cur.rigs, name) ? cur.rigs[name] : {}; return { viz: r.viz || cur.viz, fx: r.fx || cur.fx, lights: r.lights || null, blades: r.blades ?? cur.blades }; };
   let timer = 0; const save = () => { clearTimeout(timer); timer = setTimeout(() => chrome.storage.local.set({ theme: cur }), 350); };
   return {
-    clean, contrast, mix, look, get: () => cur, picture: () => picture,
+    clean, contrast, mix, look, poolLook, get: () => cur, picture: () => picture,
     use(t, keep = true) { cur = clean(t); paint(); if (keep) save(); try { localStorage.setItem("look", JSON.stringify(cur)); } catch { /* only a faster start */ } },
     async load() { const s = await chrome.storage.local.get(["theme", "picture"]); picture = /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(s.picture || "") ? s.picture : ""; const named = PRESETS.find(p => p.name === globalThis.RIG_CONFIG?.theme); this.use(s.theme || named || BASE, false); },
     async setPicture(d) { picture = d; await chrome.storage.local.set({ picture: d }); paint(); },
     // Share codes hold only the look: no rig names, no picture.
-    code(t = cur) { const { rigs, ...o } = clean(t); return "RIG1." + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); },
-    read(c) { const m = String(c).trim().match(/^RIG1\.([\w-]{20,4000})$/); if (!m) throw new Error("That isn't a Rig Stats theme code"); let o; try { o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))))); } catch { throw new Error("That theme code is damaged or incomplete"); } const t = clean(o); t.rigs = {}; if (t.back === "image") t.back = "plain"; return t; },
+    code(t = cur) { const { rigs, prigs, ...o } = clean(t); return "RIG1." + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); },
+    read(c) { const m = String(c).trim().match(/^RIG1\.([\w-]{20,4000})$/); if (!m) throw new Error("That isn't a Rig Stats theme code"); let o; try { o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))))); } catch { throw new Error("That theme code is damaged or incomplete"); } const t = clean(o); t.rigs = {}; t.prigs = {}; if (t.back === "image") t.back = "plain"; return t; },
     start() { try { cur = clean(JSON.parse(localStorage.getItem("look"))); } catch { /* first run */ } paint(); },
   };
 })();

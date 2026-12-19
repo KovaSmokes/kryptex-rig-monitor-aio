@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id), main = $("main");
 let lastRows = [], repaint = null;
 // Redraws the rigs after a change of style.
-function restyle() { wallId = null; redrawBoard?.(); if (repaint) repaint(); else if (document.getElementById("idle")) $("hero").append(idle()); }
+function restyle() { wallId = null; Pool.restyle(); redrawBoard?.(); if (repaint) repaint(); else if (document.getElementById("idle")) $("hero").append(idle()); }
 let applyRigs = null, setBalance = () => {}, logCache = {}, seenAt = {};
 let S, acct, seq = 0, sort = { k: "worker", dir: 1 }, search = "", sampling = false, failed = false;
 const fans = new Map(); let wallId = null;
@@ -27,7 +27,7 @@ const Earn = (() => {
   // b: the balance as read from Kryptex ({ btc, fiat }). Called each time it is read.
   function balance(id, b) {
     const btc = num(b?.btc), fiat = amount(b?.fiat), now = Date.now();
-    let rate = 0; for (const f of fans.values()) if (f.row && isOnline(f.row, S.offlineMinutes)) rate += num(f.row.daily) || 0;
+    let rate = 0; for (const f of [...fans.values(), ...Pool.tiles()]) if (f.row && isOnline(f.row, S.offlineMinutes)) rate += num(f.row.daily) || 0;
     if (btc === null || !(btc > 0) || !(fiat > 0) || !(rate > 0)) { factors[id] = work(id); return; }
     const list = (Array.isArray(log[id]) ? log[id] : []).filter(x => now - x[0] < 26 * 3600000);
     if (!list.length || now - list[list.length - 1][0] >= 60000) list.push([now, btc, fiat / btc, rate]);
@@ -63,6 +63,208 @@ const Earn = (() => {
   return { tick, balance, factor: id => factors[id] ?? 1, peek: () => [...acc.values()].map(x => ({ ...x })) };
 })();
 
+// ---- Pool miners: rigs mining straight to Kryptex Pool under the account's mining username, outside the Kryptex app.
+// The pool doesn't report temperature or power, so each one is a tile showing its hashrate in one of eight styles
+// (picked in Studio). When the pool accepts new shares, the tile plays the same pop as the money animation.
+const PoolTile = (() => {
+  const NS = "http://www.w3.org/2000/svg", W = 200, H = 92; let count = 0;
+  const sv = (tag, at, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); n.append(...kids); return n; };
+  const grad = (id, vertical) => sv("linearGradient", vertical ? { id, x1: 0, x2: 0, y1: 1, y2: 0 } : { id, x1: 0, x2: 1, y1: 0, y2: 0 }, ...[1, 2, 3].map((n, i) => sv("stop", { offset: i / 2, "stop-color": `var(--p${n})` })));
+  // How busy the rig is: the 24-hour average sits at 80%.
+  const load = r => { const now = num(r.hashrate), avg = num(r.h24); return now === null ? 0 : avg ? Math.max(.04, Math.min(1, now / (avg * 1.25))) : .8; };
+  // The graph's points: the pool's chart and readings taken here, or made-up ones for sample rigs and Studio.
+  function points(t) {
+    let l = t.points ? t.points() : [];
+    if (l.length < 3 && t.fake) { const h = t.row.h24 || t.row.hashrate || 1, s = t.row.worker.length; l = Array.from({ length: 14 }, (_, i) => [Date.now() - (13 - i) * 36e5, h * (1 + Math.sin(i * 1.3 + s) * .06 + Math.sin(i * .5) * .04)]).concat([[Date.now(), t.row.hashrate || h]]); }
+    return l.slice(-48);
+  }
+  function line(t, svg) {
+    const l = points(t); if (l.length < 2) return null;
+    const vs = l.map(p => p[1]), mx = Math.max(...vs), mn = Math.min(...vs) * .8, sp = mx - mn || 1, x0 = l[0][0], xs = l[l.length - 1][0] - x0 || 1;
+    const xy = l.map(([x, v]) => [(x - x0) / xs * W, H - 6 - (v - mn) / sp * (H - 24)]);
+    t.endY = xy[xy.length - 1][1] / H; return xy;
+  }
+  const draw = {
+    graph(t, svg, id) {
+      const xy = line(t); if (!xy) return; const d = xy.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+      svg.append(sv("defs", {}, grad(id + "l"), sv("linearGradient", { id: id + "f", x1: 0, x2: 0, y1: 0, y2: 1 }, sv("stop", { offset: 0, "stop-color": "var(--p2)", "stop-opacity": .35 }), sv("stop", { offset: 1, "stop-color": "var(--p2)", "stop-opacity": 0 }))),
+        sv("path", { d: `${d} L${W} ${H} L0 ${H}Z`, fill: `url(#${id}f)` }), sv("path", { d, fill: "none", stroke: `url(#${id}l)`, "stroke-width": 2.5, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }));
+    },
+    bars(t, svg, id) {
+      const l = points(t).slice(-14); if (!l.length) return; const vs = l.map(p => p[1]), mx = Math.max(...vs), mn = Math.min(...vs) * .7, sp = mx - mn || 1, bw = W / 14;
+      svg.append(sv("defs", {}, grad(id + "b", true)), ...l.map(([, v], i) => { const h = (v - mn) / sp * (H - 14) + 6, x = (14 - l.length + i) * bw; return sv("rect", { x: (x + bw * .18).toFixed(1), y: (H - h).toFixed(1), width: (bw * .64).toFixed(1), height: h.toFixed(1), rx: 2, fill: `url(#${id}b)` }); }));
+      const last = l[l.length - 1][1]; t.endY = 1 - ((last - mn) / sp * (H - 14) + 6) / H;
+    },
+    // A heartbeat line over the last 30 minutes, with a spike for every share seen.
+    pulse(t, svg, id) {
+      const now = Date.now(), from = now - 30 * 60000, at = t.shares.filter(s => s > from).map(s => (s - from) / (now - from) * W); let d = `M0 64`;
+      for (let x = 4; x <= W; x += 4) { const s = at.find(a => Math.abs(a - x) < 8), dx = s === undefined ? 99 : Math.abs(s - x); d += ` L${x} ${dx < 3 ? 30 : dx < 6 ? 80 : 64}`; }
+      svg.append(sv("defs", {}, grad(id + "p")), sv("path", { d, fill: "none", stroke: `url(#${id}p)`, "stroke-width": 2.5, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }), ...at.map(x => sv("circle", { cx: x.toFixed(1), cy: 30, r: 3.5, fill: "var(--p3)" })));
+      t.endY = 64 / H;
+    },
+    ring(t, svg, id) {
+      const r = 42, c = 2 * Math.PI * r, a = c * .75, k = load(t.row);
+      svg.append(sv("defs", {}, sv("linearGradient", { id: id + "r", x1: 0, y1: 1, x2: 1, y2: 0 }, ...[1, 2, 3].map((n, i) => sv("stop", { offset: i / 2, "stop-color": `var(--p${n})` })))),
+        sv("circle", { cx: 50, cy: 50, r, fill: "none", stroke: "var(--well)", "stroke-width": 7, "stroke-dasharray": `${a} ${c}`, transform: "rotate(135 50 50)", "stroke-linecap": "round" }),
+        sv("circle", { class: "arc", cx: 50, cy: 50, r, fill: "none", stroke: `url(#${id}r)`, "stroke-width": 7, "stroke-dasharray": `${a * k} ${c}`, transform: "rotate(135 50 50)", "stroke-linecap": "round" }));
+    },
+    gauge(t, svg, id) {
+      const k = load(t.row), ang = (-120 + 240 * k) * Math.PI / 180, arc = "M14 64 A38 38 0 1 1 86 64";
+      svg.append(sv("defs", {}, grad(id + "g")), sv("path", { d: arc, fill: "none", stroke: "var(--well)", "stroke-width": 8, "stroke-linecap": "round" }), sv("path", { d: arc, fill: "none", stroke: `url(#${id}g)`, "stroke-width": 8, "stroke-linecap": "round", pathLength: 100, "stroke-dasharray": `${k * 100} 100` }),
+        ...Array.from({ length: 9 }, (_, i) => { const a = (-120 + i * 30) * Math.PI / 180; return sv("line", { x1: 50 + Math.sin(a) * 26, y1: 50 - Math.cos(a) * 26, x2: 50 + Math.sin(a) * 30, y2: 50 - Math.cos(a) * 30, stroke: "var(--ink2)", "stroke-width": 1.2 }); }),
+        sv("line", { class: "hand", x1: 50, y1: 50, x2: 50 + Math.sin(ang) * 28, y2: 50 - Math.cos(ang) * 28, stroke: "var(--ink)", "stroke-width": 2.6, "stroke-linecap": "round" }), sv("circle", { cx: 50, cy: 50, r: 4, fill: "var(--ink)" }));
+    },
+  };
+  // Builds what goes under the number for the tile's style.
+  function viz(t) {
+    const style = t.style, box = t.viz; box.replaceChildren(); t.endY = undefined; t.tile.dataset.style = style;
+    if (style === "tank") { const liq = el("span", { class: "liq", style: `height:${(8 + load(t.row) * 42).toFixed(1)}%` }); liq.append(sv("svg", { viewBox: "0 0 100 10", preserveAspectRatio: "none" }, sv("path", { d: "M0 6 Q12.5 0 25 6 T50 6 T75 6 T100 6 V10 H0Z" }))); return box.append(liq); }
+    if (style === "grid") { const v = num(t.row.valid), lit = v ? (v - 1) % 20 + 1 : 0; return box.append(el("span", { class: "cells" }, Array.from({ length: 20 }, (_, i) => el("i", { class: i < lit - 1 ? "on" : i === lit - 1 ? "on new" : null })))); }
+    if (style === "number") return box.append(el("i", { class: "glowbar" }));
+    const svg = sv("svg", { viewBox: ["ring", "gauge"].includes(style) ? "0 0 100 100" : `0 0 ${W} ${H}`, preserveAspectRatio: ["ring", "gauge"].includes(style) ? "xMidYMid meet" : "none", "aria-hidden": "true" });
+    draw[style](t, svg, "pt" + t.id); box.append(svg);
+  }
+  // Fills the tile from the rig's row. look: { style, colors } from Theme.poolLook.
+  function update(t, look) {
+    const r = t.row, P = Theme.get().pool, [n, u] = fmt.hash(r.hashrate).split(" "), big = ["ring", "gauge", "tank", "number"].includes(look.style);
+    t.style = look.style; [1, 2, 3].forEach(i => look.colors ? t.tile.style.setProperty("--p" + i, look.colors[i - 1]) : t.tile.style.removeProperty("--p" + i));
+    t.num.firstChild.textContent = n; t.unit.textContent = (u || "") + (P.show.avg && !big && r.h24 !== null ? " · 24 h " + fmt.hash(r.h24) : "");
+    t.coin.textContent = r.coin || ""; t.coin.hidden = !P.show.coin || !r.coin; t.dot.hidden = !P.show.dot;
+    const l = toMs(r.last_share); if (l && !t.shares.includes(l)) { t.shares.push(l); t.shares = t.shares.filter(s => Date.now() - s < 3600000).slice(-60); }
+    viz(t);
+  }
+  function make(row, fake = false) {
+    const t = { id: ++count, row, fake, shares: [], coin: el("span", { class: "pcoin" }), dot: el("span", { class: "dot" }), tip: el("i", { class: "tip" }), ring: el("i", { class: "ring" }), unit: el("small"), viz: el("span", { class: "pviz" }) };
+    t.num = el("div", { class: "hr" }, "", t.unit);
+    t.tile = el("span", { class: "ptile" }, el("span", { class: "tags" }, el("span", { class: "pool" }, "POOL"), t.coin), t.dot, t.num, t.viz, t.tip, t.ring);
+    return t;
+  }
+  // A tile with made-up numbers, for Studio.
+  function sample(row, look) { const t = make({ worker: "Sample", coin: "PRL", hashrate: 386e5, h24: 379e5, valid: 19, last_share: Date.now() - 9000, ...row }, true); t.shares = [Date.now() - 22 * 60000, Date.now() - 11 * 60000, Date.now() - 4 * 60000]; update(t, look); return t; }
+  return { make, update, sample, load };
+})();
+
+const Pool = (() => {
+  const tiles = new Map(), hist = new Map(), charts = new Map(); let key = null, acctNow = null, queue = 0;
+  const box = () => $("pool"), wall = () => $("poolwall");
+  const LATE = 3 * 60000;
+  function clear() { tiles.clear(); key = null; wall()?.replaceChildren(); if (box()) box().hidden = true; }
+  // Up to a day of hashrate for the graph: the pool's own chart when it can be read, plus every reading taken here.
+  function remember(r) { const k = workerKey(r), l = hist.get(k) || []; if (r.hashrate !== null && (!l.length || Date.now() - l[l.length - 1][0] > 20000)) l.push([Date.now(), r.hashrate]); while (l.length && Date.now() - l[0][0] > 864e5) l.shift(); hist.set(k, l); }
+  async function poolChart(r, a) {
+    const k = workerKey(r), c = charts.get(k); if (c && Date.now() - c.at < 10 * 60000) return;
+    charts.set(k, { at: Date.now(), pts: c?.pts || [] });
+    if (a.kind !== "account") return;
+    try {
+      const user = await miningUserName(); if (!user || !r.coin) return;
+      const d = await api.workerChart({ coin: r.coin.toLowerCase(), address: user }, r.worker);
+      const p = pts(d, "hashrate").filter(x => x.t && x.v !== null).map(x => [x.t, x.v]); if (p.length > 1) { charts.set(k, { at: Date.now(), pts: p }); const t = tiles.get(k); if (t) paint(t); }
+    } catch { /* the readings taken here still draw the graph */ }
+  }
+  function series(k) { const mine = hist.get(k) || [], theirs = charts.get(k)?.pts || [], from = mine.length ? mine[0][0] : Infinity; return [...theirs.filter(p => p[0] < from), ...mine]; }
+  function paint(t) {
+    const r = t.row, P = Theme.get().pool; PoolTile.update(t, Theme.poolLook(r.worker));
+    t.sub.textContent = `${r.coin ? r.coin + ", " : ""}${fmt.hash(r.hashrate)}`;
+    t.pay.textContent = S.showEarnings && r.daily !== null ? `${fmt.money(r.daily)} a day` : "";
+    t.ls.hidden = !P.show.last; ago(t);
+  }
+  function ago(t) {
+    const ms = toMs(t.row.last_share), late = ms !== null && Date.now() - ms > LATE;
+    t.ls.textContent = ms === null ? "" : `Last share ${fmt.ago(ms)}`; t.node.classList.toggle("late", late);
+  }
+  // The pop, like the money animation: the tile bumps and glows, coins burst out and the number of shares floats up.
+  // Studio can make it a glow only, or turn it off.
+  function pop(t, n) {
+    const words = n === 1 ? "+1 share" : `+${n > 99 ? "99+" : n} shares`, th = Theme.get(), mode = th.pool.pop;
+    if (mode === "off" || document.visibilityState !== "visible" || !t.node.isConnected) return;
+    if (!th.motion) return void t.tile.animate([{ filter: "brightness(1.5)" }, { filter: "brightness(1)" }], { duration: 700 });
+    const delay = Math.max(0, queue - performance.now()); queue = performance.now() + delay + 450;
+    const o = { delay, easing: "ease-out" };
+    t.tile.animate([{ transform: "scale(1)", filter: "none" }, { transform: "scale(1.06)", filter: "brightness(1.35) drop-shadow(0 0 10px var(--gold))", offset: .2 }, { transform: "scale(1)", filter: "none" }], { ...o, duration: 950 });
+    t.ring.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 0 }], { ...o, duration: 1100 });
+    if (t.endY !== undefined) { const sv = t.viz.firstChild.getBoundingClientRect(), tb = t.tile.getBoundingClientRect(); t.tip.style.top = (sv.top - tb.top + t.endY * sv.height) + "px"; t.tip.animate([{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "scale(1.6)", offset: .25 }, { opacity: 0, transform: "scale(1)" }], { ...o, duration: 1200 }); }
+    const liq = t.viz.querySelector(".liq svg"); if (liq) liq.animate([{ transform: "scaleY(1)" }, { transform: "scaleY(2.6)", offset: .3 }, { transform: "scaleY(1)" }], { ...o, duration: 1000 });
+    const cell = t.viz.querySelector(".cells .new"); if (cell) cell.animate([{ transform: "scale(.2)" }, { transform: "scale(1.5)", offset: .4 }, { transform: "scale(1)" }], { ...o, duration: 700 });
+    const arc = t.viz.querySelector(".arc,.hand"); if (arc) arc.animate([{ filter: "none" }, { filter: "drop-shadow(0 0 6px var(--p3)) brightness(1.4)", offset: .25 }, { filter: "none" }], { ...o, duration: 1100 });
+    t.dot.animate([{ transform: "scale(1)" }, { transform: "scale(1.9)", offset: .2 }, { transform: "scale(1)" }], { delay, duration: 900 });
+    if (mode === "glow") return;
+    for (let i = 0; i < 7; i++) {
+      const c = el("span", { class: "coin" }), a = (-90 + (i - 3) * 24 + (Math.random() - .5) * 10) * Math.PI / 180, d = 400 + Math.random() * 180, x = Math.cos(a) * d, y = Math.sin(a) * d;
+      c.textContent = "$"; t.fx.append(c);
+      c.animate([{ transform: "translate(-50%,-50%) scale(.3) rotateY(0deg)", opacity: 0 }, { transform: `translate(calc(-50% + ${x * .6}%),calc(-50% + ${y * .8}%)) scale(1) rotateY(360deg)`, opacity: 1, offset: .35 }, { transform: `translate(calc(-50% + ${x}%),calc(-50% + ${y * .3 + 160}%)) scale(.7) rotateY(720deg)`, opacity: 0 }], { duration: 1150 + i * 40, delay: delay + i * 25, easing: "cubic-bezier(.2,.8,.4,1)", fill: "both" }).onfinish = () => c.remove();
+    }
+    const w = el("span", { class: "cashplus" }, words); t.fx.append(w);
+    w.animate([{ transform: "translate(-50%,10%) scale(.8)", opacity: 0 }, { transform: "translate(-50%,-40%) scale(1.1)", opacity: 1, offset: .25 }, { transform: "translate(-50%,-140%) scale(1)", opacity: 0 }], { duration: 1600, delay, easing: "ease-out", fill: "both" }).onfinish = () => w.remove();
+  }
+  // Readings can arrive out of order (the Hardware page is read less often than the pool), so an older one is ignored.
+  function shares(t, r) {
+    const now = { valid: num(r.valid), last: toMs(r.last_share) }, was = t.seen;
+    if (!was) { t.seen = now; return 0; }
+    if (now.last !== null && was.last !== null && now.last < was.last) return 0;
+    if (now.last === null && was.last !== null) return 0;
+    t.seen = now;
+    // The pool's valid count starts again when the miner reconnects, so a drop isn't a loss of shares.
+    const dv = was.valid !== null && now.valid !== null ? now.valid - was.valid : 0, newer = was.last !== null && now.last !== null && now.last - was.last > 1000;
+    return newer ? Math.max(1, dv) : 0;
+  }
+  // Keeps the newest share numbers on the tile when a slower list brings older ones.
+  function fresher(t, r) {
+    if (!t?.row || !t.seen) return r;
+    const a = toMs(r.last_share), b = t.seen.last;
+    return b !== null && (a === null || a < b) ? { ...r, valid: t.row.valid, last_share: t.row.last_share, hashrate: t.row.hashrate } : r;
+  }
+  function draw(rows, a) {
+    acctNow = a; const id = accountId(a) + S.myRig; if (id !== key) { clear(); key = id; }
+    const b = box(); if (!b) return; b.hidden = !rows.length;
+    $("poolcount").textContent = `● ${rows.length} running`;
+    const list = [...rows].sort((x, y) => x.worker.localeCompare(y.worker, undefined, { numeric: true })), keep = new Set(list.map(workerKey)), w = wall();
+    for (const [k, t] of tiles) if (!keep.has(k)) { t.node.remove(); tiles.delete(k); }
+    list.forEach((r, i) => {
+      const k = workerKey(r); let t = tiles.get(k);
+      if (!t) {
+        t = PoolTile.make(r, a.kind === "sample"); t.points = () => series(k);
+        Object.assign(t, { sub: el("em"), pay: el("em"), ls: el("em", { class: "ls" }), fx: el("span", { class: "fx", "aria-hidden": "true" }) });
+        t.node = el("button", { class: "prig", onclick: () => openRig(t.row, acctNow) }, t.tile, t.fx, el("strong", { title: r.worker }, r.worker), t.sub, t.pay, t.ls);
+        tiles.set(k, t);
+      }
+      r = fresher(t, r); t.row = r; remember(r); const n = shares(t, r); paint(t); poolChart(r, a);
+      if (w.children[i] !== t.node) w.insertBefore(t.node, w.children[i] || null);
+      if (n) pop(t, n);
+    });
+  }
+  // Keeps "Last share" current between readings. With sample rigs, shares come in now and then so the pop can be seen.
+  setInterval(() => {
+    for (const t of tiles.values()) {
+      if (acctNow?.kind === "sample" && Math.random() < .07) { const add = 1 + (Math.random() < .3); t.row = { ...t.row, valid: (t.row.valid || 0) + add, last_share: Date.now() }; shares(t, t.row); paint(t); pop(t, add); }
+      else ago(t);
+    }
+  }, 1000);
+  // Shares come in every minute or so, faster than the rest of the page is read, so the pool's own worker list is
+  // checked every 20 seconds for each coin the pool miners use, and new shares pop straight away.
+  let polling = false;
+  async function poll() {
+    if (polling || acctNow?.kind !== "account" || !tiles.size || document.hidden) return; polling = true;
+    try {
+      const user = await miningUserName(); if (!user) return;
+      const coins = [...new Set([...tiles.values()].map(t => (t.row.coin || "").toLowerCase()).filter(Boolean))];
+      for (const c of coins) {
+        const d = await getJSON(`/${enc(c)}/api/v3/miner/workers/${enc(user)}`).catch(() => null);
+        for (const w of Array.isArray(d?.results) ? d.results : []) {
+          const fresh = normalize({ ...w, coin: c });
+          for (const t of tiles.values()) {
+            if (t.row.worker !== fresh.worker || (t.row.coin || "").toLowerCase() !== c) continue;
+            const r = { ...t.row, valid: fresh.valid, stale: fresh.stale, invalid: fresh.invalid, last_share: fresh.last_share, hashrate: fresh.hashrate ?? t.row.hashrate, h24: fresh.h24 ?? t.row.h24 };
+            const n = shares(t, r); if (t.seen.last === toMs(r.last_share)) { t.row = r; remember(r); paint(t); }
+            if (n) pop(t, n);
+          }
+        }
+      }
+    } finally { polling = false; }
+  }
+  setInterval(poll, 20000);
+  return { draw, clear, poll, restyle: () => tiles.forEach(paint), tiles: () => [...tiles.values()] };
+})();
+
 // Fans are kept between refreshes so a rig that drops is seen to coast to a stop.
 let lastWall = null;
 function drawWall(rows, a) {
@@ -70,6 +272,7 @@ function drawWall(rows, a) {
   const wall = $("wall"), id = accountId(a) + S.myRig;
   if (id !== wallId) { wallId = id; fans.clear(); wall.replaceChildren(); }
   const down = rows.filter(r => !isOnline(r, S.offlineMinutes)); drawOffline(down, a); rows = rows.filter(r => isOnline(r, S.offlineMinutes));
+  Pool.draw(rows.filter(r => r.pool), a); rows = rows.filter(r => !r.pool);
   const n = rows.length, list = [...rows].sort((x, y) => x.worker.localeCompare(y.worker, undefined, { numeric: true })), keep = new Set(list.map(workerKey));
   let size = n <= 4 ? 248 : n <= 12 ? 180 : n <= 40 ? 124 : 88;
   // Y70 display (case touch screens like the HYTE Y70 Touch, 682 x 2560 upright): make the rigs as big as they
@@ -119,7 +322,7 @@ function strip(c) {
 }
 async function drawBoard(body, a, rows) {
   const log = a.kind === "sample" ? sampleLog() : (await chrome.storage.local.get("daily")).daily?.[accountId(a)] || {};
-  board = consistency(log, S.streakPercent, Theme.get().streak.days); earns = rows.some(r => r.daily !== null);
+  board = consistency(log, S.streakPercent, Theme.get().streak.days).filter(c => !notRig(c.worker)); earns = rows.some(r => r.daily !== null);
   if (!body.isConnected) return;
   if (!board.length) return body.replaceChildren(el("p", { class: "muted" }, "Streaks start with the first check, which is running now."));
   const money = earns && S.showEarnings, key = { streak: c => c.streak, uptime: c => c.uptime || 0, pay: c => c.perDay }[rank === "pay" && !money ? "streak" : rank];
@@ -174,7 +377,7 @@ function reportButton() {
   } }, "Copy layout report");
 }
 function sayError(e) {
-  wallId = null; fans.clear(); $("wall").replaceChildren(); $("key").hidden = $("offline").hidden = true; applyRigs = null; repaint = null; lastRows = []; $("figures").replaceChildren(); main.replaceChildren(); $("hero").append(idle()); 
+  wallId = null; fans.clear(); $("wall").replaceChildren(); Pool.clear(); $("key").hidden = $("offline").hidden = true; applyRigs = null; repaint = null; lastRows = []; $("figures").replaceChildren(); main.replaceChildren(); $("hero").append(idle()); 
   const sample = el("button", { onclick: () => { sampling = true; reload(); } }, "Look around with sample rigs");
   // The link page: a stopped or incomplete link.
   if (e.gone) { clearIdle(); return say(e.title || "This link doesn't work", el("p", { class: "muted" }, e.message + ".")); }
@@ -245,7 +448,7 @@ function render() {
     const tb = el("tbody");
     for (const r of view) {
       const cell = {
-        worker: () => el("button", { class: "bare link", onclick: () => openRig(r, a) }, r.worker),
+        worker: () => r.pool ? el("span", {}, el("button", { class: "bare link", onclick: () => openRig(r, a) }, r.worker), el("span", { class: "ptag", title: "Mining straight to Kryptex Pool" }, "POOL")) : el("button", { class: "bare link", onclick: () => openRig(r, a) }, r.worker),
         status: () => statusTag(isOnline(r, S.offlineMinutes)), coin: () => r.coin || "–", scheme: () => String(r.scheme || "–").toUpperCase(),
         temp: () => r.temp === null ? "–" : Math.round(r.temp) + " °C", watts: () => r.watts === null ? "–" : fmt.int(r.watts) + " W", hashrate: () => fmt.hash(r.hashrate), h24: () => fmt.hash(r.h24), daily: () => r.calc ? "Calculating" : fmt.money(r.daily), monthly: () => fmt.money(r.monthly),
         valid: () => r.stale === null ? fmt.big(r.valid) : [r.valid, r.stale, r.invalid].map(fmt.int).join(" / "),

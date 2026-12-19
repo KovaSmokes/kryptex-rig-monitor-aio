@@ -86,6 +86,30 @@ const STYLES = {
   sflame: id => devilHeart(id, "flame"),
   stail: id => devilHeart(id, "tail"),
 };
+// Grid: a 5 x 4 screen that fills one square each time the rig's coins pop (the money animation), from the bottom
+// row up through the light colors, and starts again when it's full. Counts are kept per rig on this PC.
+const GRID = 20, gridCounts = (() => { try { const o = JSON.parse(localStorage.getItem("gridCounts") || "{}"); return o && typeof o === "object" ? o : {}; } catch { return {}; } })();
+function gridStyle(id, look, rig) {
+  const N = 5, R = 4, cell = 30, gap = 5, x0 = (200 - (N * cell + (N - 1) * gap)) / 2, y0 = 18, cells = [], pos = i => [x0 + (i % N) * (cell + gap), y0 + (R - 1 - Math.floor(i / N)) * (cell + gap)];
+  const color = p => { const a = Math.min(1, Math.floor(p)); return `color-mix(in oklab,var(--h${a + 1}),var(--h${a + 2}) ${Math.round((p - a) * 100)}%)`; };
+  for (let i = 0; i < GRID; i++) { const [x, y] = pos(i); cells.push(sv("rect", { x, y, width: cell, height: cell, rx: 5, style: `fill:${color(i / (GRID - 1) * 2)}` })); }
+  const lights = layer("light", ...cells);
+  let n = rig ? Math.max(0, Math.min(GRID, Math.round(+gridCounts[rig] || 0))) : 13;
+  const show = fresh => cells.forEach((c, i) => { c.style.opacity = i < n ? 1 : 0; c.style.filter = i === n - 1 ? "drop-shadow(0 0 6px var(--h3))" : ""; if (fresh && i === n - 1) c.animate([{ transform: "scale(.2)", transformOrigin: "center", transformBox: "fill-box" }, { transform: "scale(1.35)", transformBox: "fill-box", transformOrigin: "center", offset: .4 }, { transform: "scale(1)", transformBox: "fill-box", transformOrigin: "center" }], { duration: 700, easing: "ease-out" }); });
+  show(false);
+  return { parts: [layer("metal", sv("rect", { x: 4, y: 4, width: 192, height: 192, rx: 18, fill: "url(#steel)" }), sv("rect", { x: 12, y: 10, width: 176, height: 150, rx: 12, style: "fill:var(--m3)" }),
+      ...Array.from({ length: GRID }, (_, i) => { const [x, y] = pos(i); return sv("rect", { x, y, width: cell, height: cell, rx: 5, style: "fill:var(--b3)", opacity: .35 }); })), lights],
+    moves: [[lights, [{ opacity: 1 }, { opacity: .82 }, { opacity: 1 }], 1800, "ease-in-out"]],
+    // The load only sets how bright the lit squares are; how many are lit is the count.
+    level: k => { lights.style.filter = `brightness(${(.75 + .35 * k).toFixed(2)})`; },
+    pop() {
+      if (n >= GRID) { n = 0; lights.animate([{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }], { duration: 500 }); }
+      n++; show(true);
+      if (rig) { gridCounts[rig] = n; try { localStorage.setItem("gridCounts", JSON.stringify(gridCounts)); } catch { /* not kept this time */ } }
+    },
+    word: [100, 183, 24] };
+}
+STYLES.grid = gridStyle;
 function devilHeart(id, kind) {
   const both = (d, a) => [sv("path", { d, ...a }), sv("path", { d, transform: "translate(200 0) scale(-1 1)", ...a })];
   const HEART = "M0 27C-20 11 -30 1 -30 -11C-30 -21 -22 -27 -14 -27C-8 -27 -3 -23 0 -18C3 -23 8 -27 14 -27C22 -27 30 -21 30 -11C30 1 20 11 0 27Z";
@@ -120,7 +144,7 @@ function devilHeart(id, kind) {
 }
 // label: a short word shown when there is no temperature. rig: the rig's name, so it can have its own look.
 function makeFan(label, rig = null, force = null) {
-  const look = force || Theme.look(rig), id = "lt" + ++vizCount, s = STYLES[look.viz](id, look), node = el("span", { class: "fan down", "data-viz": look.viz, "data-fx": look.fx, "aria-hidden": "true" });
+  const look = force || Theme.look(rig), id = "lt" + ++vizCount, s = STYLES[look.viz](id, look, rig), node = el("span", { class: "fan down", "data-viz": look.viz, "data-fx": look.fx, "aria-hidden": "true" });
   if (look.lights) look.lights.forEach((c, i) => node.style.setProperty("--h" + (i + 1), c));
   const g = sv("linearGradient", { id, x1: 0, y1: 1, x2: look.viz === "card" ? 1 : .8, y2: 0, gradientUnits: "objectBoundingBox" }, ...[1, 2, 3].map((n, i) => sv("stop", { offset: i / 2, style: `stop-color:var(--${look.fx === "solid" ? "h2" : "h" + n})` })));
   // Straight lines have no height, so their gradient is measured on the drawing instead.
@@ -142,6 +166,7 @@ function makeFan(label, rig = null, force = null) {
   }
   // Money earned: coins burst out of the rig and the amount floats up, in the theme's accent color.
   function money(text) {
+    s.pop?.(); // The grid fills a square for every pop, even with the coins turned off.
     if (!Theme.get().cash) return;
     // Coins follow Rig Stats' own switches (Coin pops, and Moving parts and effects in Studio), not the computer's
     // reduce-motion setting, so they still show on PCs where Windows animations are turned off.
