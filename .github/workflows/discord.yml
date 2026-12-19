@@ -7,6 +7,10 @@ on:
       tag:
         description: "Release tag, like v2.18.0 (empty: the latest release)"
         required: false
+      gallery:
+        description: "Post only the README's animations"
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -22,6 +26,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           TAG: ${{ inputs.tag }}
+          GALLERY: ${{ inputs.gallery }}
         run: |
           [ -n "$TAG" ] || TAG=$(gh release view --json tagName -q .tagName)
-          node .github/discord.mjs "$TAG"
+          if [ "$GALLERY" = "true" ]; then node .github/discord.mjs "$TAG" --gallery; else node .github/discord.mjs "$TAG"; fi
