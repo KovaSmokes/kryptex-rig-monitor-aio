@@ -1,16 +1,14 @@
-# Rig Stats v2.17.1
-Rig Stats starts faster, uses less memory, and uses almost no CPU while minimized.
+# Rig Stats v2.18.0
+The Windows app can now update itself in one click, and coin and share pops play a sound.
+
+### Added
+- Update now: when a new version is out, the Windows app downloads it, checks it against the release, then closes and reopens on it. Sign-in, streaks and themes stay.
+- Sounds: a ding when a rig's coins pop and a pop when the pool accepts shares.
+- A Sounds switch next to Coin pops, and in Studio separate switches for rigs and pool miners, a volume slider and buttons to hear each sound.
+- Releases now include RigStats.exe.sha256, which the app uses to check an update before installing it.
 
 ### Changed
-- While minimized, animations pause and the screen stops refreshing. Checks, offline alerts and Share to phones keep running.
-- After the first launch, the Windows app starts right away. It unpacks once per version instead of on every launch.
-- Lower memory use: the spell checker is off, the hidden Kryptex page loads no pictures or fonts, and only the saved data that's needed is read.
-- Numbers, rings and pool tiles only redraw when they change.
-- New trailer, with sound.
-
-### Fixed
-- The trailer and the README preview opened on a black frame.
-- Sample rigs showed a share pop on every refresh.
+- From this version on, updating the Windows app no longer needs a visit to GitHub. This version itself has to be downloaded by hand once.
 
 ### Download
 | Platform | File |
