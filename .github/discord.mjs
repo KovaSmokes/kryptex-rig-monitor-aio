@@ -15,14 +15,19 @@ if (!r.ok) { console.error(`Couldn't read release ${tag} (${r.status})`); proces
 const rel = await r.json();
 
 // GitHub's Markdown, made to read well in Discord: no download table, headings as bold lines, round bullets.
-const notes = String(rel.body || "").replace(/\r/g, "").split(/\n#{2,3} Download\b/)[0]
-  .replace(/^#{2,3} (.+)$/gm, "**$1**").replace(/^- /gm, "• ").replace(/\n{3,}/g, "\n\n").trim();
+// Kept short: each bullet becomes its label (the words before ":") or its first sentence.
+const short = line => { const t = line.replace(/\*\*/g, "").trim(), c = t.indexOf(": "); if (c > 0 && c < 40) return `**${t.slice(0, c)}**: ${t.slice(c + 2).split(/(?<=\.)\s/)[0].replace(/\.$/, "")}`; return t.split(/(?<=\.)\s/)[0].replace(/\.$/, ""); };
+const notes = String(rel.body || "").replace(/\r/g, "").split(/\n#{2,3} Download\b/)[0].split("\n")
+  .map(l => /^#{2,3} /.test(l) ? "**" + l.replace(/^#{2,3} /, "") + "**" : /^- /.test(l) ? "• " + short(l.slice(2)).slice(0, 140) : l)
+  .join("\n").replace(/\n{3,}/g, "\n\n").trim();
+// NOTES replaces the text with your own (\n for new lines), for a hand-written announcement.
+const text = process.env.NOTES ? process.env.NOTES.replace(/\\n/g, "\n").trim() : notes;
 const site = `https://${repo.split("/")[0].toLowerCase()}.github.io/${repo.split("/")[1]}/`;
 const embed = {
   title: rel.name || `Rig Stats ${tag}`, url: rel.html_url, color: 0xf3b950,
-  description: (notes.length > 3800 ? notes.slice(0, 3800).replace(/\n[^\n]*$/, "") + "\n…" : notes) +
-    `\n\n**[Download](${site})** · **[Release notes](${rel.html_url})**`,
-  footer: { text: "Windows app: press Update now in Rig Stats (2.18.0 and later). Unofficial, not made by Kryptex." },
+  description: (text.length > 3800 ? text.slice(0, 3800).replace(/\n[^\n]*$/, "") + "\n…" : text) +
+    `\n\n**[Download](${site})** · **[Release notes](${rel.html_url})** · **[Trailer](${site}media/trailer.mp4)**`,
+  footer: { text: "Windows: press Update now in the app (2.18.0+). Unofficial, not made by Kryptex." },
   timestamp: rel.published_at || new Date().toISOString(),
 };
 // The release card shows the README's teaser animation.
@@ -33,7 +38,8 @@ import { readFileSync } from "node:fs";
 let readme = ""; try { readme = readFileSync(new URL("../README.md", import.meta.url), "utf8"); } catch { /* none */ }
 const shots = [...readme.matchAll(/\*\*([^*\n]+)\*\*\s*\n\s*\n!\[([^\]]*)\]\((docs\/images\/[\w.-]+\.gif)\)/g)].map(m => ({ title: m[1].trim(), description: m[2].trim().slice(0, 300), color: 0xf3b950, url: site, image: { url: raw(m[3]) } }));
 const messages = [];
-if (!galleryOnly) messages.push({ username: "Rig Stats", content: `**${rel.name || tag}** is out!`, embeds: [embed], allowed_mentions: { parse: [] } });
+const grid = ["update", "rigs", "share"].map(n => shots.find(x => x.image.url.endsWith(`/${n}.gif`))).filter(Boolean).slice(0, 3).map(x => ({ url: embed.url, image: x.image }));
+if (!galleryOnly) messages.push({ username: "Rig Stats", embeds: [embed, ...grid], allowed_mentions: { parse: [] } });
 if (galleryOnly) for (let i = 0; i < shots.length; i += 10) messages.push({ username: "Rig Stats", content: i ? "" : `📸 **What's in ${rel.name || tag}**`, embeds: shots.slice(i, i + 10).map(e => ({ ...e, url: undefined })), allowed_mentions: { parse: [] } });
 if (dry) { console.log(JSON.stringify(messages, null, 2)); process.exit(0); }
 for (const body of messages) {
