@@ -24,9 +24,9 @@ const notes = String(rel.body || "").replace(/\r/g, "").split(/\n#{2,3} Download
 const text = process.env.NOTES ? process.env.NOTES.replace(/\\n/g, "\n").trim() : notes;
 const site = `https://${repo.split("/")[0].toLowerCase()}.github.io/${repo.split("/")[1]}/`;
 const embed = {
-  title: `🚀 ${rel.name || `Rig Stats ${tag}`}`, url: rel.html_url, color: 0xf3b950,
+  title: rel.name || `Rig Stats ${tag}`, url: rel.html_url, color: 0xf3b950,
   description: (text.length > 3800 ? text.slice(0, 3800).replace(/\n[^\n]*$/, "") + "\n…" : text) +
-    `\n\n⬇️ **[Download](${site})**  ·  📝 **[Release notes](${rel.html_url})**  ·  🎬 **[Trailer](${site}media/trailer.mp4)**`,
+    `\n\n**[Download](${site})** · **[Release notes](${rel.html_url})** · **[Trailer](${site}media/trailer.mp4)**`,
   footer: { text: "Windows: press Update now in the app (2.18.0+). Unofficial, not made by Kryptex." },
   timestamp: rel.published_at || new Date().toISOString(),
 };
