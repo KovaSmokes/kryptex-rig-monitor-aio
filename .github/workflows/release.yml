@@ -50,8 +50,9 @@ jobs:
         name: Publish
         env:
           VERSION: ${{ steps.v.outputs.version }}
-        run: gh release create "v$VERSION" desktop/dist/RigStats.exe rig-stats-chrome.zip --title "Rig Stats $VERSION" --target "$GITHUB_SHA" --generate-notes
-      # The first line of RELEASE_NOTES.md is the title and the rest is the description. It's only used for the version it names.
+        run: gh release create "v$VERSION" desktop/dist/RigStats.exe rig-stats-chrome.zip --title "Rig Stats v$VERSION" --target "$GITHUB_SHA" --generate-notes
+      # The first line of RELEASE_NOTES.md is the title ("Rig Stats vX.Y.Z") and the rest is the description, in the
+      # format of .github/RELEASE_TEMPLATE.md. It's only used for the version it names.
       - name: Description
         env:
           VERSION: ${{ steps.v.outputs.version }}
