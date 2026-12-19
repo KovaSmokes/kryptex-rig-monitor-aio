@@ -129,7 +129,7 @@ async function drawBoard(body, a, rows) {
   body.replaceChildren(el("div", { class: "scroll" }, el("table", { class: "board" },
     el("thead", {}, el("tr", {}, [["Rig"], ["Streak"], ["Best", "num"], [`Last ${Theme.get().streak.days} days`], ["Running", "num"], money && ["Average per day", "num"], money && ["Now, per day", "num"]].filter(Boolean).map(h => el("th", { class: h[1] }, h[0])))),
     el("tbody", {}, list.map(c => el("tr", { class: me && c.worker.toLowerCase() === me ? "me" : null },
-      el("td", {}, rows.some(r => r.worker === c.worker) ? el("button", { class: "bare link", onclick: () => openRig(rows.find(r => r.worker === c.worker), a) }, c.worker) : c.worker),
+      el("td", {}, rows.some(r => r.worker === c.worker) ? el("button", { class: "bare link", title: c.worker, onclick: () => openRig(rows.find(r => r.worker === c.worker), a) }, c.worker) : el("span", { class: "link", title: c.worker }, c.worker)),
       el("td", { class: "streak" }, el("b", {}, String(c.streak)), c.streak === 1 ? " day" : " days"), el("td", { class: "num" }, String(c.best)), el("td", {}, strip(c)), el("td", { class: "num" }, c.uptime === null ? "–" : c.uptime.toFixed(0) + "%"),
       money ? el("td", { class: "num" }, c.known ? fmt.money(c.perDay) : "–") : null, money ? el("td", { class: "num" }, now.has(c.worker) ? (rows.some(r => r.worker === c.worker && r.calc) ? "Calculating" : fmt.money(now.get(c.worker))) : "Stopped") : null))))),
     el("p", { class: "muted under" }, `A day is kept when the rig was running for at least ${S.streakPercent}% of that day's checks. Days this computer didn't check are left blank and don't break a streak.${money ? " Earnings are Kryptex estimates." : ""}`));

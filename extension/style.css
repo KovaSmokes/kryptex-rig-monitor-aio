@@ -315,3 +315,10 @@ body.phone #m-tiles .mtile .star{top:6px;right:4px;transform:none;min-height:26p
 .sgrip.price{cursor:ns-resize;touch-action:none}.sgrip.time{cursor:ew-resize;touch-action:pan-y}
 .sgrip.on{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 @media (pointer:coarse){.sgrip{background:color-mix(in srgb,var(--ink) 3%,transparent)}}
+/* Consistency board: rig names stay on one line ("…" when too long, full name on hover), and the day boxes slim down
+   in narrow windows and on phones so the names keep their room. */
+.board td:first-child,.board th:first-child{white-space:nowrap;max-width:11em}
+.board td:first-child .link{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+@media (max-width:760px){.board .strip{--w:6px;--g:2px}}
+body.phone .board td:first-child,body.phone .board th:first-child{max-width:7.5em}
+@media (max-width:480px){.board .strip{--w:4px;--g:1.5px}}
