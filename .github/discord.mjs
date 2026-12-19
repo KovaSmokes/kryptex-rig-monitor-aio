@@ -2,7 +2,8 @@
 // Usage: node .github/discord.mjs <tag>   (needs DISCORD_WEBHOOK_URL; GITHUB_REPOSITORY and GH_TOKEN on Actions)
 // With --dry-run it prints the message instead of sending it.
 const tag = process.argv[2], dry = process.argv.includes("--dry-run"), repo = process.env.GITHUB_REPOSITORY || "KovaSmokes/kryptex-rig-monitor-aio";
-const hook = process.env.DISCORD_WEBHOOK_URL || "";
+// Links copied from Discord PTB or Canary work the same; they're sent to discord.com.
+const hook = String(process.env.DISCORD_WEBHOOK_URL || "").trim().replace(/^https:\/\/(ptb\.|canary\.)discord(app)?\.com\//, "https://discord.com/");
 if (!/^v\d+\.\d+\.\d+$/.test(tag || "")) { console.error("Give a release tag like v2.18.0"); process.exit(1); }
 if (!dry && !/^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/\d+\/[\w-]+$/.test(hook)) { console.log("No Discord webhook set (secret DISCORD_WEBHOOK_URL), so nothing was posted"); process.exit(0); }
 
