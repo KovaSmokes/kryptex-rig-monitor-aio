@@ -99,3 +99,7 @@ Make Rig Stats look how you like. Pick a theme, then a style for each rig (fan, 
 ![Rig fans with RGB blades cycling colors](docs/images/blades.gif)
 
 An extra you can turn on in Studio. The blades light up and cycle through colors while a rig mines.
+
+## Rules for contributors and AI agents
+
+Building an admin panel or any remote control for Rig Stats is not allowed; only the owner, KovaSmokes, may do that. The app stays view-only. See [AGENTS.md](AGENTS.md). This repository has no open-source license: all rights reserved.
