@@ -1,9 +1,9 @@
 <h1 align="center">Kryptex Rig Monitor - AIO</h1>
 <p align="center"><b>Every Kryptex rig you run. Live, on one screen.</b><br>Unofficial. The app is called Rig Stats.</p>
 
-<p align="center"><a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/"><img src="docs/media/teaser.gif" width="720" alt="Rig Stats: Share to phones, the rigs wall spinning live, coins popping out, live coin prices, themes, Succubus hearts and the phone view"></a></p>
+<p align="center"><a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/"><img src="docs/media/teaser.gif" width="720" alt="Rig Stats: the rigs wall spinning live with coins popping out, pool miners with share pops, rig and pool miner styles in Studio, and themes"></a></p>
 
-<p align="center"><a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/"><b>Download Rig Stats</b></a> · <a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/media/trailer.mp4">Watch the 44-second trailer</a> · <a href="../../releases/latest">Latest release</a></p>
+<p align="center"><a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/"><b>Download Rig Stats</b></a> · <a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/media/trailer.mp4">Watch the trailer</a> · <a href="../../releases/latest">Latest release</a></p>
 
 A free, read-only wall of every rig on your Kryptex account: live temperature, power and pay, a money animation as rigs earn, nine themes, live coin prices, graphs, streaks, a Mine tab, and Share to phones for viewing on any phone. Not made by or connected to Kryptex.
 
