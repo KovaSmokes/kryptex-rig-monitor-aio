@@ -371,3 +371,17 @@ body.tv .poolsec .sub{display:none}
 .mren{background:none;border:0;padding:0 2px;color:var(--accent-text);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.mren:disabled{opacity:.5;cursor:default}
 .mname.edit{display:block}.mnamerow{display:flex;gap:10px;flex-wrap:wrap}.mnamerow input{flex:1;min-width:180px;font:inherit;font-size:17px;padding:9px 12px;border-radius:10px;border:1px solid var(--accent-text);background:var(--well);color:var(--ink)}
 .mname.edit .msmall{margin:8px 0 0}
+/* Mine tab: each device's temperature in detail. */
+.tdet{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:10px}
+.tnow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.tnow .tv{font-size:30px;font-weight:700;font-stretch:112%;line-height:1}
+.tchip{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px}
+.tchip.cool{background:color-mix(in srgb,var(--good) 22%,transparent);color:var(--good)}.tchip.warm{background:color-mix(in srgb,#f3b950 22%,transparent);color:#f3b950}.tchip.hot{background:color-mix(in srgb,var(--bad) 24%,transparent);color:var(--bad)}
+.ttr{font-size:13px}
+.trange{position:relative;height:8px;border-radius:99px;background:linear-gradient(90deg,#3aa0ff,#5fd0a0 35%,#f3b950 70%,#ff5a4a)}
+.trange i{position:absolute;top:-4px;width:3px;height:16px;margin-left:-1.5px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
+.trange em{position:absolute;top:-3px;height:14px;border:1.5px solid var(--ink);border-radius:99px;opacity:.55;box-sizing:border-box;min-width:6px}
+.tlab{display:flex;justify-content:space-between;font-size:12px;margin-top:4px}
+.tgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.tgrid div{background:var(--raise);border-radius:8px;padding:7px 9px}.tgrid small{display:block;color:var(--ink2);font-size:11px}.tgrid span{font-weight:600}
+.tgraph p{margin:0;font-size:13px}.tline{width:100%;height:54px;display:block}.tline path{fill:none;stroke:var(--gold);stroke-width:2;vector-effect:non-scaling-stroke}
+[data-motion=on] .trange i,[data-motion=on] .trange em{transition:left .6s ease,width .6s ease}
+.upok{color:var(--good);font-weight:700}

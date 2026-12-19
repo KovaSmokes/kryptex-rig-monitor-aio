@@ -130,8 +130,9 @@ const MineView = (() => {
       const card = parts.devs.children[i]; if (!card) return; const c = d.coins[0];
       parts.fans[i]?.set(d.mining, { temp: d.temp, coin: c ? c.coin.toUpperCase() : "" });
       const slot = card.querySelector(".sw-slot"); if (slot.firstChild?.getAttribute("aria-checked") !== String(d.on) || slot.firstChild?.disabled !== !!busy) slot.replaceChildren(toggle(`Mine with ${d.name}`, d.on, !!busy, () => act("device", d.id, !d.on)));
-      const rows = [["Mining", !d.on ? "Off" : c ? coinName(c.coin) : "Waiting"], ["Hashrate", c?.hashrate != null ? fmt.hash(c.hashrate) : "–"], ["Temperature", d.temp !== null ? `${d.temp} °C` : "–"], d.type === "gpu" ? ["Power", d.power !== null ? `${Math.round(d.power)} W` : "–"] : null, d.fan !== null ? ["Fan", `${d.fan}%`] : null, money ? ["Pay per day", c?.daily != null ? fmt.money(c.daily) : "–"] : null].filter(Boolean);
+      const rows = [["Mining", !d.on ? "Off" : c ? coinName(c.coin) : "Waiting"], ["Hashrate", c?.hashrate != null ? fmt.hash(c.hashrate) : "–"], d.temp === null ? ["Temperature", "–"] : null, d.type === "gpu" ? ["Power", d.power !== null ? `${Math.round(d.power)} W` : "–"] : null, d.fan !== null ? ["Fan", `${d.fan}%`] : null, money ? ["Pay per day", c?.daily != null ? fmt.money(c.daily) : "–"] : null].filter(Boolean);
       const dl = card.querySelector("dl"), k2 = JSON.stringify(rows); if (dl.dataset.k !== k2) { dl.dataset.k = k2; dl.replaceChildren(...rows.flatMap(([a, b]) => [el("dt", {}, a), el("dd", {}, b)])); }
+      tempDetail(card, d);
     });
     spark();
   }
@@ -149,6 +150,57 @@ const MineView = (() => {
     const now = Date.now(); if (!temps.length || now - temps.at(-1).t > 10000) temps.push({ t: now, v: Math.max(...t) });
     while (temps.length && temps[0].t < now - 3600000) temps.shift();
   }
+  // Each device's own readings: the last hour for its graph, and lowest, average, highest and time spent hot since
+  // Rig Stats opened. Kept for every device Kryptex reports a temperature for, mining or not.
+  const byDev = new Map();
+  const limit = d => d.type === "cpu" ? 85 : 83, scale = d => d.type === "cpu" ? [30, 100] : [30, 95];
+  function rememberDevices() {
+    const now = Date.now();
+    for (const d of s?.devices || []) {
+      if (d.temp === null || isIgpu(d)) continue;
+      let h = byDev.get(d.id); if (!h) byDev.set(d.id, h = { pts: [], lo: d.temp, hi: d.temp, hiAt: now, sum: 0, n: 0, hot: 0, last: 0 });
+      if (h.last && now - h.last < 9000) continue;
+      if (h.last && d.temp >= limit(d)) h.hot += Math.min(now - h.last, 60000);
+      h.last = now; h.pts.push({ t: now, v: d.temp }); h.sum += d.temp; h.n++;
+      if (d.temp < h.lo) h.lo = d.temp; if (d.temp > h.hi) { h.hi = d.temp; h.hiAt = now; }
+      while (h.pts.length && h.pts[0].t < now - 3600000) h.pts.shift();
+    }
+  }
+  const clock = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  function tempDetail(card, d) {
+    let box = card.querySelector(".tdet");
+    const h = byDev.get(d.id);
+    if (d.temp === null || !h) { box?.remove(); return; }
+    if (!box) {
+      box = el("div", { class: "tdet" },
+        el("div", { class: "tnow" }, el("b", { class: "tv" }), el("span", { class: "tchip" }), el("span", { class: "ttr muted" })),
+        el("div", {}, el("div", { class: "trange", role: "img" }, el("em"), el("i")), el("div", { class: "tlab muted" }, el("span", { class: "tmin" }), el("span", { class: "tmax" }))),
+        el("div", { class: "tgrid" }, ...["Lowest", "Average", "Highest", "Hot time"].map(k => el("div", {}, el("small", {}, k), el("span", { "data-k": k })))),
+        el("div", { class: "tgraph" }), el("div", { class: "tlab muted" }, el("span", {}, "Last hour"), el("span", { class: "tpeak" })));
+      card.querySelector("dl").after(box);
+    }
+    const [lo, hi] = scale(d), lim = limit(d), pct = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)) + "%";
+    const state = d.temp >= lim ? ["Hot", "hot"] : d.temp >= 60 ? ["Warm", "warm"] : ["Cool", "cool"];
+    box.querySelector(".tv").textContent = `${d.temp} °C`;
+    const chip = box.querySelector(".tchip"); chip.textContent = state[0]; chip.className = "tchip " + state[1];
+    // Trend over the last 5 minutes.
+    const ago = h.pts.find(p => p.t >= Date.now() - 300000), diff = ago ? d.temp - ago.v : 0, span = ago ? Math.max(1, Math.round((Date.now() - ago.t) / 60000)) : 0;
+    box.querySelector(".ttr").textContent = !d.mining ? "Not mining" : !span ? "" : diff >= 2 ? `↑ ${diff} °C in the last ${span} min` : diff <= -2 ? `↓ ${-diff} °C in the last ${span} min` : `Steady over the last ${span} min`;
+    const r = box.querySelector(".trange"); r.setAttribute("aria-label", `${d.temp} °C now. Lowest ${h.lo} °C, highest ${h.hi} °C since Rig Stats opened.`);
+    Object.assign(r.querySelector("em").style, { left: pct(h.lo), width: `calc(${pct(h.hi)} - ${pct(h.lo)})` }); r.querySelector("i").style.left = pct(d.temp);
+    box.querySelector(".tmin").textContent = `${lo} °C`; box.querySelector(".tmax").textContent = `${hi} °C`;
+    const set = (k, v) => { box.querySelector(`[data-k="${k}"]`).textContent = v; };
+    set("Lowest", `${h.lo} °C`); set("Average", `${Math.round(h.sum / h.n)} °C`); set("Highest", `${h.hi} °C`); set("Hot time", `${Math.round(h.hot / 60000)} min`);
+    box.querySelector(".tgrid div:last-child").title = `Time at or above ${lim} °C since Rig Stats opened`;
+    box.querySelector(".tpeak").textContent = `Peak ${h.hi} °C at ${clock(h.hiAt)}`;
+    // Its own line for the last hour.
+    const g = box.querySelector(".tgraph");
+    if (h.pts.length < 2) { if (!g.querySelector("p")) g.replaceChildren(el("p", { class: "muted" }, "Fills in while Rig Stats is open.")); return; }
+    const W = 300, H = 54, t0 = h.pts[0].t, t1 = h.pts.at(-1).t, vmin = Math.min(...h.pts.map(p => p.v)) - 2, vmax = Math.max(...h.pts.map(p => p.v)) + 2;
+    const x = t => (t - t0) / Math.max(1, t1 - t0) * W, y = v => H - (v - vmin) / Math.max(1, vmax - vmin) * H;
+    const line = h.pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join("");
+    const svgEl = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "tline", preserveAspectRatio: "none", role: "img", "aria-label": `${d.name} temperature over the last hour` }); svgEl.append(sv("path", { d: line })); g.replaceChildren(svgEl);
+  }
 
   function draw() {
     if (!shown) return;
@@ -161,7 +213,7 @@ const MineView = (() => {
     if (!kx) return;
     clearTimeout(timer);
     try {
-      const n = await kx.state(), sig = x => `${x.name}${x.open}${x.paused}${x.mining}${x.devices.map(d => d.id + ":" + d.on).join()}`, was = s && sig(s); s = n; remember();
+      const n = await kx.state(), sig = x => `${x.name}${x.open}${x.paused}${x.mining}${x.devices.map(d => d.id + ":" + d.on).join()}`, was = s && sig(s); s = n; remember(); rememberDevices();
       if (n.mining && note.startsWith("Kryptex is starting")) note = "";
       if (shown && !busy && (was !== sig(n) || n.mining)) { if (!n.mining) parts = null; draw(); }
     } catch { /* try again */ }

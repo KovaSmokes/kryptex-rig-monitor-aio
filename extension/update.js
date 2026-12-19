@@ -9,7 +9,7 @@
   const link = text => el("a", { href: notes, target: "_blank", rel: "noreferrer" }, text);
   let busy = false;
   // Just updated: say so once.
-  if (up?.updated === version) { bar.replaceChildren(el("span", {}, `Updated to version ${version}.`), link("What's new"), el("button", { class: "bare", type: "button", "aria-label": "Close", onclick: () => { bar.hidden = true; } }, "✕")); bar.hidden = false; }
+  if (up?.updated === version) { bar.replaceChildren(el("span", { class: "upok", "aria-hidden": "true" }, "✓"), el("span", {}, `Updated to version ${version}. The old version was removed.`), link("What's new"), el("button", { class: "bare", type: "button", "aria-label": "Close", onclick: () => { bar.hidden = true; } }, "✕")); bar.hidden = false; }
   function offer(tag, can) {
     if (!can) return bar.replaceChildren(el("span", {}, `Version ${tag} is out. You have ${version}.`), link("Get the update"));
     bar.replaceChildren(el("span", {}, `Version ${tag} is out. You have ${version}.`), el("button", { class: "primary", type: "button", onclick: () => install(tag) }, "Update now"), link("What's new"));
@@ -29,8 +29,19 @@
     try {
       const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { credentials: "omit" }); if (!r.ok) return;
       const tag = String((await r.json()).tag_name || "").replace(/^v/, ""); if (!/^\d+\.\d+\.\d+$/.test(tag) || !newer(parts(tag), parts(version))) return;
-      offer(tag, up ? await up.can().catch(() => false) : false); bar.hidden = false;
+      const can = up ? await up.can().catch(() => false) : false;
+      offer(tag, can); bar.hidden = false;
+      tell(tag, can);
     } catch { /* offline: try again later */ }
   }
-  check(); setInterval(check, 6 * 3600000);
+  // A Windows notification, once per new version, so it's seen even when Rig Stats is minimized. Clicking it
+  // opens Rig Stats and starts the update (in the Windows app) or opens the release page.
+  function tell(tag, can) {
+    let told = ""; try { told = localStorage.getItem("rigStatsToldVersion") || ""; } catch { /* not kept */ }
+    if (told === tag || !globalThis.Notification || Notification.permission === "denied") return;
+    try { localStorage.setItem("rigStatsToldVersion", tag); } catch { /* not kept */ }
+    const n = new Notification(`Update ready: version ${tag}`, { body: can ? `You have ${version}. Click to update. It takes a few seconds and keeps your sign-in, streaks and themes.` : `You have ${version}. Click to get the new version.`, tag: "rigstats-update" });
+    n.onclick = () => { globalThis.desktop?.focus?.(); if (can) install(tag); else open(notes, "_blank", "noreferrer"); };
+  }
+  check(); setInterval(check, 3600000);
 })();
