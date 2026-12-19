@@ -22,7 +22,8 @@ const notes = String(rel.body || "").replace(/\r/g, "").split(/\n#{2,3} Download
   .join("\n").replace(/\n{3,}/g, "\n\n").trim();
 // NOTES replaces the text with your own (\n for new lines), for a hand-written announcement.
 const text = process.env.NOTES ? process.env.NOTES.replace(/\\n/g, "\n").trim() : notes;
-const site = `https://${repo.split("/")[0].toLowerCase()}.github.io/${repo.split("/")[1]}/`;
+// GitHub Pages serves this repository from its root, so the download page is in docs/.
+const site = `https://${repo.split("/")[0].toLowerCase()}.github.io/${repo.split("/")[1]}/docs/`;
 const embed = {
   title: rel.name || `Rig Stats ${tag}`, url: rel.html_url, color: 0xf3b950,
   description: (text.length > 3800 ? text.slice(0, 3800).replace(/\n[^\n]*$/, "") + "\n…" : text) +
