@@ -179,6 +179,7 @@ const Pool = (() => {
   function pop(t, n) {
     const words = n === 1 ? "+1 share" : `+${n > 99 ? "99+" : n} shares`, th = Theme.get(), mode = th.pool.pop;
     if (mode === "off" || document.visibilityState !== "visible" || !t.node.isConnected) return;
+    setTimeout(() => Sfx.share(), Math.max(0, queue - performance.now()));
     if (!th.motion) return void t.tile.animate([{ filter: "brightness(1.5)" }, { filter: "brightness(1)" }], { duration: 700 });
     const delay = Math.max(0, queue - performance.now()); queue = performance.now() + delay + 450;
     const o = { delay, easing: "ease-out" };
@@ -301,7 +302,7 @@ function drawWall(rows, a) {
     if (wall.children[i] !== f.node) wall.insertBefore(f.node, wall.children[i] || null);
     f.fan.node.style.setProperty("--i", i); f.fan.set(on, r);
   });
-  $("key").hidden = !n; $("coinsw").hidden = !n || !S.showEarnings; coinSwitches(); $("key").textContent = rows.some(r => r.temp !== null) ? "Hotter rigs move faster and light up more. The number is the temperature in °C. Pick a rig for details." : "Rigs at their 24-hour average or better move fastest and light up fully. Pick a rig for details.";
+  $("key").hidden = !n; $("coinsw").hidden = $("soundsw").hidden = !n || !S.showEarnings; coinSwitches(); $("key").textContent = rows.some(r => r.temp !== null) ? "Hotter rigs move faster and light up more. The number is the temperature in °C. Pick a rig for details." : "Rigs at their 24-hour average or better move fastest and light up fully. Pick a rig for details.";
 }
 // Stopped rigs sit in their own folded section so they don't crowd the running ones.
 function drawOffline(list, a) {
@@ -560,12 +561,13 @@ $("myrig").onchange = async e => { await chrome.storage.local.set({ myRig: e.tar
 $("offmin").onchange = async e => { const v = Math.min(1440, Math.max(5, num(e.target.value) || 15)); await chrome.storage.local.set({ offlineMinutes: v }); reload(); };
 $("alerts").onchange = e => chrome.storage.local.set({ alerts: e.target.checked });
 // The coin animation has three switches (here, Settings and Studio) that share one setting, kept in the theme.
-function coinSwitches() { const on = Theme.get().cash; $("coinpops").checked = on; $("coinsw").setAttribute("aria-checked", String(on)); }
+function coinSwitches() { const on = Theme.get().cash; $("coinpops").checked = on; $("coinsw").setAttribute("aria-checked", String(on)); $("soundsw").setAttribute("aria-checked", String(Theme.get().sound)); }
 function setCoins(on) { Theme.use({ ...Theme.get(), cash: on }); coinSwitches(); }
 $("coinpops").onchange = e => setCoins(e.target.checked);
 // Phone app: a stat viewer. Rigs, Graphs, Market and Studio sit in a tab bar at the bottom; the Mine tab and the
 // wall displays are left out.
 if (globalThis.desktop?.phone || globalThis.RIG_BUILD?.phone || new URLSearchParams(location.search).has("phone")) document.body.classList.add("phone"); $("coinsw").onclick = () => setCoins(!Theme.get().cash);
+$("soundsw").onclick = () => { const on = !Theme.get().sound; Theme.use({ ...Theme.get(), sound: on }); coinSwitches(); if (on) Sfx.test("coin"); };
 $("add").onsubmit = async e => {
   e.preventDefault();
   const a = { name: $("aname").value.trim(), coin: $("acoin").value.trim().toLowerCase(), address: cleanAddress($("aaddr").value) }, err = $("adderr"), b = e.submitter;

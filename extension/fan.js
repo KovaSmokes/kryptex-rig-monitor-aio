@@ -7,6 +7,19 @@ const at = (r, d, cx = 100, cy = 100) => { const a = d * Math.PI / 180; return `
 const arc = (r, a, b) => `M${at(r, a)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${at(r, b)}`;
 const BLADE = `M${at(22, 0)}Q${at(52, 2)} ${at(72, 30)}Q${at(76, 45)} ${at(71, 60)}Q${at(50, 40)} ${at(22, 38)}Z`, EDGE = `M${at(22, 0)}Q${at(52, 2)} ${at(72, 30)}`;
 let vizCount = 0;
+// Sounds for the pops: a ding when a rig's coins pop, a bubbly pop when the pool accepts shares. Short files in sounds/,
+// played from copies so pops that overlap don't cut each other off. Studio turns them off and sets the volume.
+const Sfx = (() => {
+  const base = {}, ok = () => { const t = Theme.get(); return t.sound && t.vol > 0 && document.visibilityState === "visible"; };
+  function play(name, gain = 1) {
+    if (!ok()) return;
+    try {
+      const a = (base[name] = base[name] || Object.assign(new Audio(`sounds/${name}.mp3`), { preload: "auto" })).cloneNode();
+      a.volume = Math.min(1, Theme.get().vol / 10 * gain); a.play().catch(() => { /* blocked until the page is clicked once */ });
+    } catch { /* no audio here */ }
+  }
+  return { coin: () => Theme.get().soundRig && play("coin", .8), share: () => Theme.get().soundPool && play("share", 1), test: name => { const t = Theme.get(); if (t.vol > 0) { const a = new Audio(`sounds/${name}.mp3`); a.volume = t.vol / 10; a.play().catch(() => {}); } } };
+})();
 function fanDefs() {
   const stop = (o, v) => sv("stop", { offset: o, style: `stop-color:var(--${v})` });
   document.body.prepend(sv("svg", { width: 0, height: 0, style: "position:absolute", "aria-hidden": "true" }, sv("defs", {},
@@ -168,6 +181,7 @@ function makeFan(label, rig = null, force = null) {
   function money(text) {
     s.pop?.(); // The grid fills a square for every pop, even with the coins turned off.
     if (!Theme.get().cash) return;
+    Sfx.coin();
     // Coins follow Rig Stats' own switches (Coin pops, and Moving parts and effects in Studio), not the computer's
     // reduce-motion setting, so they still show on PCs where Windows animations are turned off.
     if (!Theme.get().motion) return void node.animate([{ filter: "brightness(1.5)" }, { filter: "brightness(1)" }], { duration: 700 });
