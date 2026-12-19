@@ -72,9 +72,9 @@ Pay per day over time, for everyone together and for each rig. Hover a line to r
 
 **Streaks**
 
-![The consistency board with streak bars for each rig](docs/images/streaks.gif)
+![Each rig's streak bar filling up day by day, with its streak count rising](docs/images/streaks.gif)
 
-The consistency board counts how many days in a row each rig has mined, with its best run and how much of the time it was running.
+Every day a rig keeps mining, its bar fills and its streak grows. The consistency board shows how many days in a row each rig has mined, its best run and how much of the time it was running.
 
 **Studio**
 
@@ -82,17 +82,7 @@ The consistency board counts how many days in a row each rig has mined, with its
 
 Make Rig Stats look how you like. Pick a theme, then a style for each rig (fan, graphics card, reactor, gauge, tank, heart and more), light effects and colors, and save your look as your own theme.
 
-**Themes**
 
-![The rigs wall changing through the built-in themes](docs/images/themes.gif)
-
-Gunmetal, Magma, Glacier, Night drive, Greenhouse, Orbit, Succubus, Daylight and Blackout. Every theme restyles every rig.
-
-**Succubus theme**
-
-![Rigs drawn as beating Tribal, Bat, Flame and Tail hearts](docs/images/succubus.gif)
-
-Every rig becomes a heart that beats while it mines: Tribal, Bat, Flame and Tail. The number inside is the temperature, and the glow fills with how hard the rig is working. Pick Succubus in Studio, then a heart under Rigs, for every rig or one at a time.
 
 **RGB fan blades**
 
