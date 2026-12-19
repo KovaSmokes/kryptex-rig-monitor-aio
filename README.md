@@ -1,11 +1,11 @@
 <h1 align="center">Kryptex Rig Monitor - AIO</h1>
 <p align="center"><b>Every Kryptex rig you run. Live, on one screen.</b><br>Unofficial. The app is called Rig Stats.</p>
 
-<p align="center"><a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/"><img src="docs/media/teaser.gif" width="720" alt="Rig Stats: the rigs wall spinning live, coins popping out as rigs earn, then the Magma, Night drive, Succubus, Glacier and Orbit themes"></a></p>
+<p align="center"><a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/"><img src="docs/media/teaser.gif" width="720" alt="Rig Stats: Share to phones, the rigs wall spinning live, coins popping out, live coin prices, themes, Succubus hearts and the phone view"></a></p>
 
 <p align="center"><a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/"><b>Download Rig Stats</b></a> · <a href="https://kovasmokes.github.io/kryptex-rig-monitor-aio/media/trailer.mp4">Watch the 44-second trailer</a> · <a href="../../releases/latest">Latest release</a></p>
 
-A free, read-only wall of every rig on your Kryptex account: live temperature, power and pay, a money animation as rigs earn, nine themes, live coin prices, graphs, streaks and a Mine tab. Not made by or connected to Kryptex.
+A free, read-only wall of every rig on your Kryptex account: live temperature, power and pay, a money animation as rigs earn, nine themes, live coin prices, graphs, streaks, a Mine tab, and Share to phones for viewing on any phone. Not made by or connected to Kryptex.
 
 - `RigStats.exe` is the Windows app. It opens Kryptex's own sign-in page, then only reads the rig list and balance.
 - `rig-stats-chrome.zip` is the extension for Chrome, Edge and Brave. Install steps are in its `README.txt`.
@@ -20,94 +20,82 @@ Delete the old version and download the new one from the [download page](https:/
 
 ## Preview
 
-These use sample rigs. The Mine tab is in the Windows app.
+These use sample rigs.
+
+**Share to phones**
+
+![The Windows app turning on Share to phones, then a phone showing the rigs live](docs/images/share.gif)
+
+Turn on **Share to phones** in the Windows app (Settings → Share to phones) and scan the QR code. Every rig opens live in the phone's browser, iPhone included, with nothing to install. It's view only on a private link: only the numbers are shared, never your Kryptex sign-in. **Make a new link** stops the old one working.
+
+**On your phone**
+
+![A phone scrolling the rigs, then swiping through coins on the Market tab](docs/images/phone.gif)
+
+Rigs, Graphs, Market and Studio, laid out for a phone. Swipe through coins, pinch the chart and tap for a price. In Safari, Share → Add to Home Screen opens it like an app.
 
 **Rigs**
 
-![The Rigs tab with sample rigs shown as fans, and totals across the top](docs/images/rigs.jpg)
+![The rigs wall with fans spinning and coins popping out](docs/images/rigs.gif)
 
-Every rig on your account at a glance. Each fan spins while the rig mines, and its ring and color follow the temperature. The totals across the top add up hashrate, power and pay per day. Click a rig to open its details, or use Wall display to fill a spare screen.
-
-**Mine, before you start (Windows app)**
-
-![The Mine tab before mining, with switches for the CPU and graphics card, the rig's look picker, and the Kryptex app status](docs/images/mine-ready.jpg)
-
-Mine on this PC through the Kryptex app. Turn the CPU or the graphics card on or off with its switch (the same switches Kryptex has), then press Start mining. Rig Stats opens Kryptex for you if it's closed. Integrated graphics are never used and aren't listed. Pick how this rig looks on the right, and change coins, miners or overclocking in Kryptex with Show Kryptex.
-
-**Mine, while mining (Windows app)**
-
-![The Mine tab while mining, with hashrate, power, pay per day, each device's stats and a temperature graph](docs/images/mine.jpg)
-
-Live figures from Kryptex while this PC mines: hashrate, power, pay per day, accepted shares and your streak, then each device's coin, hashrate, temperature, power and fan. Switch a device off here to stop it alone. Stop mining pauses Kryptex until you start again. This PC also shows on the Rigs wall, in Consistency and in Every rig.
+Every rig on your account at a glance. Each fan spins while the rig mines, and its ring and color follow the temperature. The totals add up hashrate, power and pay. Click a rig for its details, or use Wall display or Y70 display to fill a spare screen.
 
 **Money animation**
 
-![Coins bursting out of a rig in each of the 9 themes](docs/images/money.gif)
+![Coins bursting out of rigs as they earn](docs/images/money.gif)
 
-Every 30 seconds, each running rig shows what it just earned, worked out from its own pay per day and checked against your real balance. It plays in every theme in the theme's accent color.
+Every 30 seconds, each running rig shows what it just earned, worked out from its own pay per day and checked against your real balance. It plays in every theme in the theme's accent color. Turn it on or off in Studio, under "For all rigs".
 
-**Turning the money animation on or off**
+**Mine (Windows app)**
 
-![The Money animation switch in Studio](docs/images/money-studio.jpg)
+![The Mine tab starting to mine, with hashrate, power, pay and each device](docs/images/mine.gif)
 
-In Studio, under "For all rigs", tick or untick "Money animation". It's saved with each theme.
-
-**Succubus theme**
-
-![The Rigs tab in the Succubus theme, with each rig drawn as a winged heart](docs/images/succubus.jpg)
-
-The Succubus theme turns every rig into a heart. The number inside is the temperature, and the glowing outline fills up with how hard the rig is working. Hearts beat while rigs mine and go dim when they stop. Pick it in Studio, under Themes.
-
-**The four succubus hearts**
-
-![The Tribal, Bat, Flame and Tail hearts side by side](docs/images/succubus-hearts.jpg)
-
-Tribal, Bat, Flame and Tail hearts. The wings beat, the flames flicker and the tail circles while the rig mines. Give every rig the same heart or mix them.
-
-**Choosing a heart in Studio**
-
-![The Studio tab with the Succubus theme picked and the heart styles under Rigs](docs/images/succubus-studio.jpg)
-
-In Studio, pick Succubus under Themes, then a heart under Rigs. Leave Change on All rigs for every rig, or pick one rig to give it its own heart. The Preview shows the result straight away.
+Mine on this PC through the Kryptex app. Switch the CPU or graphics card on or off, press Start mining, and watch hashrate, power, pay per day, shares and each device's temperature, power and fan live. Integrated graphics are never used. Stop mining pauses Kryptex until you start again.
 
 **Market**
 
-![The Market tab with a 1-minute Bitcoin candle chart and the coin list beside it](docs/images/market.jpg)
+![A live Bitcoin chart with a crosshair moving across 1-minute candles](docs/images/market.gif)
 
-Live coin prices. Pick a coin from the list and a time span above the chart, down to 1-minute candles. Drag the time axis to scroll, drag the price axis to stretch prices, and use the mouse wheel to zoom, just like TradingView.
+Live coin prices for every coin Kryptex pays out, down to 1-minute candles. With a mouse: wheel to zoom, drag to move, drag the price or time strip to stretch. On a phone or touch screen: swipe to scroll, drag sideways, pinch to zoom, tap for a price.
 
 **Customizing the Market chart**
 
-![The Market tab's Customize panel, with layout, chart style and colors](docs/images/market-customize.jpg)
+![The Market Customize panel switching layouts and chart styles](docs/images/customize.gif)
 
 Open Customize on the Market tab to choose one of three layouts, candles or a line, and the chart's colors. Your choices are saved for next time.
 
 **Graphs**
 
-![The Graphs tab with pay per day for everyone and for each rig](docs/images/graphs.jpg)
+![A crosshair moving across pay per day for everyone and each rig](docs/images/graphs.gif)
 
 Pay per day over time, for everyone together and for each rig. Hover a line to read any moment. Graphs start from the first time you open Rig Stats on that PC.
 
+**Streaks**
+
+![The consistency board with streak bars for each rig](docs/images/streaks.gif)
+
+The consistency board counts how many days in a row each rig has mined, with its best run and how much of the time it was running.
+
 **Studio**
 
-![The Studio tab with themes and rig styles](docs/images/studio.jpg)
+![Clicking through themes in Studio with the preview updating](docs/images/studio.gif)
 
-Make Rig Stats look how you like. Pick a theme, then a style for each rig (fan, graphics card, gauge, tank and more), and turn on extras like RGB fan blades. Changes show straight away.
-
-**RGB fan blades**
-
-![Rig Stats with RGB fan blades in the Night drive theme](docs/images/rgb-blades.jpg)
-
-An extra you can turn on in Studio. The blades light up and cycle through colors while a rig mines.
-
-**Streak bar**
-
-![The consistency board with a colorful streak bar](docs/images/streak-bar.jpg)
-
-The consistency board counts how many days in a row each rig has mined. The longer the streak, the further the bar fills.
+Make Rig Stats look how you like. Pick a theme, then a style for each rig (fan, graphics card, reactor, gauge, tank, heart and more), light effects and colors, and save your look as your own theme.
 
 **Themes**
 
-![Six of the built-in themes](docs/images/themes.jpg)
+![The rigs wall changing through the built-in themes](docs/images/themes.gif)
 
-Six of the built-in themes. Choose one in Studio, or make your own from any of them.
+Gunmetal, Magma, Glacier, Night drive, Greenhouse, Orbit, Succubus, Daylight and Blackout. Every theme restyles every rig.
+
+**Succubus theme**
+
+![Rigs drawn as beating Tribal, Bat, Flame and Tail hearts](docs/images/succubus.gif)
+
+Every rig becomes a heart that beats while it mines: Tribal, Bat, Flame and Tail. The number inside is the temperature, and the glow fills with how hard the rig is working. Pick Succubus in Studio, then a heart under Rigs, for every rig or one at a time.
+
+**RGB fan blades**
+
+![Rig fans with RGB blades cycling colors](docs/images/blades.gif)
+
+An extra you can turn on in Studio. The blades light up and cycle through colors while a rig mines.
