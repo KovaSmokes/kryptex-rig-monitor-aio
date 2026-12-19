@@ -265,7 +265,7 @@ const Pool = (() => {
     } finally { polling = false; }
   }
   setInterval(poll, 20000);
-  return { draw, clear, poll, restyle: () => tiles.forEach(t => { t.key = null; paint(t); }), tiles: () => [...tiles.values()] };
+  return { draw, clear, poll, pop, restyle: () => tiles.forEach(t => { t.key = null; paint(t); }), tiles: () => [...tiles.values()] };
 })();
 
 // Sets text only when it's different, so unchanged numbers don't make the page redraw.

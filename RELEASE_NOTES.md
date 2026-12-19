@@ -1,17 +1,16 @@
-# Rig Stats v2.17.0
-Rigs that mine straight to Kryptex Pool now have their own Pool miners section, with share animations and styles in Studio.
+# Rig Stats v2.17.1
+Rig Stats starts faster, uses less memory, and uses almost no CPU while minimized.
 
-### Added
-- Pool miners section on the Rigs tab, with a tile for each pool rig showing its hashrate, 24-hour average and a graph.
-- When the pool accepts shares, the tile plays a coin pop with the number of shares.
-- Pool miner styles in Studio: Graph, Ring, Bars, Pulse, Gauge, Tank, Share grid and Number only, for all pool rigs or one.
-- Pool miner colors, POOL tag color, show or hide parts of the tile, and Coins, Glow only or Off for the share animation.
-- Grid style for rigs. It fills one square each time the rig's coins pop and starts again when all 20 are lit.
-- Pool rigs count toward rigs running, hashrate and earnings, and are tagged POOL in the Every rig table.
+### Changed
+- While minimized, animations pause and the screen stops refreshing. Checks, offline alerts and Share to phones keep running.
+- After the first launch, the Windows app starts right away. It unpacks once per version instead of on every launch.
+- Lower memory use: the spell checker is off, the hidden Kryptex page loads no pictures or fonts, and only the saved data that's needed is read.
+- Numbers, rings and pool tiles only redraw when they change.
+- New trailer, with sound.
 
 ### Fixed
-- Pool rigs from the Hardware page's pool list no longer show with the app PCs.
-- Kryptex page labels such as "Profitability" no longer appear as rigs, and are removed from saved streak history.
+- The trailer and the README preview opened on a black frame.
+- Sample rigs showed a share pop on every refresh.
 
 ### Download
 | Platform | File |
