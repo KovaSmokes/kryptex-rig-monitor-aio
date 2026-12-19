@@ -235,7 +235,7 @@ app.whenReady().then(() => {
   handle("share-push", d => sharing.push(d));
   // The Mine tab: start, pause and switch devices in the Kryptex app on this PC (see kryptex.js). The page can only name a listed device.
   handle("kx-state", () => kryptex.state()); handle("kx-start", () => kryptex.start()); handle("kx-stop", () => kryptex.stop()); handle("kx-show", () => kryptex.show());
-  handle("kx-device", (id, on) => kryptex.setDevice(id, on));
+  handle("kx-device", (id, on) => kryptex.setDevice(id, on)); handle("kx-rename", name => kryptex.rename(name));
   // Public pool data only. It goes through a separate session that has no Kryptex sign-in.
   handle("get", async u => {
     const url = new URL(u), minutes = MINUTES.some(([o, p]) => url.origin === o && url.pathname === p);

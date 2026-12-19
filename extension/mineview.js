@@ -5,7 +5,7 @@ const MineView = (() => {
   const host = document.getElementById("mineview"), kx = globalThis.desktop?.kryptex;
   const COIN = { prl: "Pearl", qtc: "Quantus", xmr: "Monero", xtm: "Tari", xel: "Xelis", rvn: "Ravencoin", erg: "Ergo", nexa: "Nexa", cfx: "Conflux", ethw: "EthereumPoW", etc: "Ethereum Classic", kas: "Kaspa", alph: "Alephium", octa: "OctaSpace", zec: "Zcash", ltc: "Litecoin", dgb: "DigiByte", rtm: "Raptoreum", zeph: "Zephyr", sal: "Salvium" };
   const coinName = c => COIN[c] || String(c || "").toUpperCase();
-  let shown = false, timer = 0, s = null, busy = "", note = "", parts = null, temps = [];
+  let shown = false, timer = 0, s = null, busy = "", note = "", parts = null, temps = [], editing = false, draft = "";
 
   const isIgpu = d => d.integrated || (d.type === "gpu" && d.vendor === "intel" && !/arc/i.test(d.name));
   const rigName = () => s?.name || "This PC";
@@ -29,6 +29,37 @@ const MineView = (() => {
     return el("div", { class: "mstyles", role: "group", "aria-label": "Rig style" }, opt("", `Theme default (${THEME_LISTS.viz[t.viz]})`), ...Object.entries(THEME_LISTS.viz).map(([k, l]) => opt(k, l)));
   }
 
+  // Rename: the same setting as renaming the PC in Kryptex. Once Kryptex has the new name, this rig's streak, graphs,
+  // style and grid move over to it here, so nothing starts again from zero.
+  const edit = on => { editing = on; draft = on ? rigName() : ""; note = ""; parts = null; draw(); };
+  function nameRow(name) {
+    if (!editing) return el("div", { class: "mname" }, el("span", { class: "muted" }, "Name"), el("b", {}, name), s?.open && s.name ? el("button", { type: "button", class: "mren", disabled: !!busy, onclick: () => edit(true) }, "Rename") : null);
+    const inp = el("input", { type: "text", value: draft, maxlength: 40, "aria-label": "New name for this rig", spellcheck: "false", autocomplete: "off", disabled: busy === "rename",
+      oninput: e => { draft = e.target.value; }, onkeydown: e => { if (e.key === "Enter") saveName(); else if (e.key === "Escape") edit(false); } });
+    if (busy !== "rename") setTimeout(() => { if (inp.isConnected && document.activeElement !== inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } });
+    return el("div", { class: "mname edit" }, el("div", { class: "mnamerow" }, inp,
+      el("button", { type: "button", class: "mgo", disabled: !!busy, onclick: saveName }, busy === "rename" ? "Saving…" : "Save"), el("button", { type: "button", disabled: busy === "rename", onclick: () => edit(false) }, "Cancel")),
+      el("p", { class: "msmall" }, "The same as renaming it in Kryptex: your Kryptex account shows the new name too. Its streak, graphs and style here move with it."));
+  }
+  async function saveName() {
+    const old = s?.name, n = draft.trim().replace(/\s+/g, " ");
+    if (!old || !n || n === old) return edit(false);
+    busy = "rename"; note = ""; parts = null; draw();
+    const r = await kx.rename(n).catch(() => ({ error: "Something went wrong. Try again." }));
+    busy = ""; if (r && "devices" in r) s = r;
+    if (r.error || s.name !== n) note = r.error || "Kryptex didn't take the new name. Rename it in Kryptex instead.";
+    else { editing = false; draft = ""; await moveRig(old, n).catch(() => {}); }
+    parts = null; draw();
+  }
+  async function moveRig(old, n) {
+    const move = o => { if (o && typeof o === "object" && Object.hasOwn(o, old) && !Object.hasOwn(o, n)) { o[n] = o[old]; delete o[old]; return true; } return false; };
+    const t = JSON.parse(JSON.stringify(Theme.get())); if (move(t.rigs)) Theme.use(t);
+    if (typeof gridCounts === "object" && move(gridCounts)) { try { localStorage.setItem("gridCounts", JSON.stringify(gridCounts)); } catch { /* not kept */ } }
+    const keys = ["known", "daily", "quarters", "minutes", "seenAt"], got = await chrome.storage.local.get([...keys, "myRig"]), out = {};
+    for (const k of keys) { const all = got[k]; if (all && typeof all === "object" && Object.values(all).map(move).some(Boolean)) out[k] = all; }
+    if (got.myRig === old) out.myRig = n;
+    if (Object.keys(out).length) await chrome.storage.local.set(out);
+  }
   async function act(what, ...a) {
     busy = what; note = ""; draw();
     const r = await (what === "start" ? kx.start() : what === "stop" ? kx.stop() : kx.device(...a)).catch(() => ({ error: "Something went wrong. Try again." }));
@@ -59,7 +90,7 @@ const MineView = (() => {
             : el("div", { class: "mgo-row" }, el("a", { class: "mgo", href: "https://www.kryptex.com/", target: "_blank", rel: "noopener" }, "Get Kryptex"), el("span", { class: "muted" }, "Install Kryptex, sign in, then come back here.")),
           note ? el("p", { class: "err", role: "alert" }, note) : null),
         el("div", { class: "mside" },
-          el("div", { class: "mbox mrigbox" }, el("h3", {}, "This rig"), el("div", { class: "mrigrow" }, t.node, styles(name)),
+          el("div", { class: "mbox mrigbox" }, el("h3", {}, "This rig"), nameRow(name), el("div", { class: "mrigrow" }, t.node, styles(name)),
             el("p", { class: "msmall" }, s.name ? `Shows on your Kryptex account as ${s.name}, under Computers, like everyone else.` : "This PC's name shows here once Kryptex is open.")),
           el("div", { class: "mbox" }, el("h3", {}, "Kryptex app"), el("div", { class: "kx" }, el("span", { class: "av", "aria-hidden": "true" }, "K"), el("div", {}, el("b", { class: s.installed ? "ok" : "err" }, s.installed ? "Installed on this PC" : "Not installed on this PC"), el("div", { class: "muted" }, !s.open ? "Not open" : s.paused ? "Open, paused" : "Open"))),
             el("p", { class: "msmall" }, "Start and Stop work like Start and Pause in Kryptex's tray menu. Stop pauses Kryptex until you start it again.")))));
@@ -71,9 +102,9 @@ const MineView = (() => {
     if (!parts) {
       parts = { tile: tile(name, true, r, "", ""), figs: el("div", { class: "mfig" }), devs: el("div", { class: "mdevs" }), spark: el("div", { class: "mspark" }), state: el("div", { class: "mstate on" }, el("i"), el("span")), note: el("p", { class: "err", role: "alert" }), fans: [] };
       host.replaceChildren(
-        el("div", { class: "mtop" }, el("div", {}, el("h2", {}, "Mining on this PC"), el("p", { class: "lead" }, `${name} · mining with the Kryptex app`)),
+        el("div", { class: "mtop" }, el("div", {}, el("h2", {}, "Mining on this PC"), el("p", { class: "lead" }, `${name} · mining with the Kryptex app `, editing ? null : el("button", { type: "button", class: "mren", disabled: !!busy, onclick: () => edit(true) }, "Rename"))),
           el("div", { class: "mgo-row" }, parts.state, el("button", { type: "button", onclick: () => kx.show() }, "Show Kryptex"), el("button", { class: "mgo stop", type: "button", disabled: !!busy, onclick: () => act("stop") }, busy === "stop" ? "Stopping…" : "Stop mining"))),
-        parts.note, el("div", { class: "mhero" }, parts.tile.node, parts.figs), parts.devs,
+        parts.note, ...(editing ? [el("div", { class: "mbox" }, el("h3", {}, "Rename this rig"), nameRow(name))] : []), el("div", { class: "mhero" }, parts.tile.node, parts.figs), parts.devs,
         el("div", { class: "mbox" }, el("h3", {}, "Temperature, last hour"), parts.spark, el("p", { class: "msmall" }, "Live from Kryptex on this PC. It also shows on the Rigs wall, in Consistency and in Every rig as usual.")));
     }
     parts.note.textContent = note; parts.note.hidden = !note;
@@ -130,7 +161,7 @@ const MineView = (() => {
     if (!kx) return;
     clearTimeout(timer);
     try {
-      const n = await kx.state(), sig = x => `${x.open}${x.paused}${x.mining}${x.devices.map(d => d.id + ":" + d.on).join()}`, was = s && sig(s); s = n; remember();
+      const n = await kx.state(), sig = x => `${x.name}${x.open}${x.paused}${x.mining}${x.devices.map(d => d.id + ":" + d.on).join()}`, was = s && sig(s); s = n; remember();
       if (n.mining && note.startsWith("Kryptex is starting")) note = "";
       if (shown && !busy && (was !== sig(n) || n.mining)) { if (!n.mining) parts = null; draw(); }
     } catch { /* try again */ }

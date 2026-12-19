@@ -367,3 +367,7 @@ body.tv .poolsec .sub{display:none}
 /* Studio: pool miner styles and their preview */
 .tile .ptile{--pw:96px;margin:0 auto 8px}
 #preview .pools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:6px 0 18px}#preview .prig{--pw:150px;width:100%;border:1px solid transparent!important;border-radius:var(--r);padding:8px}#preview .prig[aria-pressed=true]{border-color:var(--accent-text)!important}
+.mname{display:flex;align-items:baseline;gap:10px;margin:2px 0 16px;min-width:0}.mname b{font-size:20px;font-stretch:108%;overflow-wrap:anywhere}
+.mren{background:none;border:0;padding:0 2px;color:var(--accent-text);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.mren:disabled{opacity:.5;cursor:default}
+.mname.edit{display:block}.mnamerow{display:flex;gap:10px;flex-wrap:wrap}.mnamerow input{flex:1;min-width:180px;font:inherit;font-size:17px;padding:9px 12px;border-radius:10px;border:1px solid var(--accent-text);background:var(--well);color:var(--ink)}
+.mname.edit .msmall{margin:8px 0 0}

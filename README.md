@@ -28,6 +28,12 @@ These use sample rigs.
 
 Turn on **Share to phones** in the Windows app (Settings → Share to phones) and scan the QR code. Every rig opens live in the phone's browser, iPhone included, with nothing to install. It's view only on a private link: only the numbers are shared, never your Kryptex sign-in. **Make a new link** stops the old one working.
 
+**Rename your rig (Windows app)**
+
+![The Mine tab: pressing Rename, typing a new name and saving it, with the rig's name changing everywhere](docs/images/rename.gif)
+
+On the **Mine** tab, press **Rename** next to the PC's name, type a new one and save. It's the same as renaming the PC in Kryptex, so your Kryptex account shows the new name too, and the rig keeps its streak, graphs and style in Rig Stats.
+
 **Updates in one click (Windows app)**
 
 ![The update notice in the Windows app: Update now, a download bar, then the app closing and reopening on the new version](docs/images/update.gif)

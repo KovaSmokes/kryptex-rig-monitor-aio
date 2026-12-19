@@ -1,14 +1,9 @@
-# Rig Stats v2.18.0
-The Windows app can now update itself in one click, and coin and share pops play a sound.
+# Rig Stats v2.18.1
+You can now rename a rig from the Mine tab in the Windows app.
 
 ### Added
-- Update now: when a new version is out, the Windows app downloads it, checks it against the release, then closes and reopens on it. Sign-in, streaks and themes stay.
-- Sounds: a ding when a rig's coins pop and a pop when the pool accepts shares.
-- A Sounds switch next to Coin pops, and in Studio separate switches for rigs and pool miners, a volume slider and buttons to hear each sound.
-- Releases now include RigStats.exe.sha256, which the app uses to check an update before installing it.
-
-### Changed
-- From this version on, updating the Windows app no longer needs a visit to GitHub. This version itself has to be downloaded by hand once.
+- Rename on the Mine tab: changes the PC's name in Kryptex, the same as renaming it in the Kryptex app, so the account shows the new name too.
+- A renamed rig keeps its streak, graphs, Studio style and grid in Rig Stats.
 
 ### Download
 | Platform | File |
@@ -17,4 +12,4 @@ The Windows app can now update itself in one click, and coin and share pops play
 | Chrome, Edge, Brave | `rig-stats-chrome.zip` |
 | Phones | Share to phones link, updates automatically |
 
-*To update, delete the old version and download the new one. Settings and streaks are kept.*
+*On Windows 2.18.0 or later, press Update now in the app. Otherwise, delete the old version and download the new one. Settings and streaks are kept.*

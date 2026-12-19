@@ -1,7 +1,7 @@
 "use strict";
 // The Mine tab's link to the Kryptex app on this PC. Kryptex runs a local service (KryptexService) that its own window
 // and tray menu talk to on 127.0.0.1:8107. Rig Stats uses the same few calls the tray uses (start and pause) and the
-// same device on/off setting as Kryptex's own toggle, nothing else: never sign-in, account, balance or update calls.
+// same device on/off setting as Kryptex's own toggle, and the PC's name, nothing else: never sign-in, account, balance or update calls.
 // The page can't pass paths, addresses or settings names; it can only say which listed device to turn on or off.
 const { app, shell } = require("electron");
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -76,5 +76,17 @@ async function setDevice(id, on) {
   try { await call("PUT", `/devices/${id}/configuration/disabled`, { value: !on }); } catch { return { ...(await state()), error: "Kryptex didn't change that device. Try again, or change it in Kryptex." }; }
   await wait(test ? 200 : 800); return state();
 }
+// Rename this PC, the same setting as renaming it in Kryptex. The name is checked here, sent, then read back from Kryptex:
+// it only counts as renamed when Kryptex reports the new name.
+const NAME_OK = /^[\p{L}\p{N} ._()-]{1,40}$/u;
+async function rename(name) {
+  const n = typeof name === "string" ? name.trim().replace(/\s+/g, " ") : "";
+  if (!NAME_OK.test(n)) return { ...(await state()), error: "Use 1 to 40 letters, numbers, spaces, dots, dashes, underscores or brackets." };
+  for (const [method, route, body] of [["PUT", "/configuration/computer_name", { value: n }], ["PATCH", "/configuration", { computer_name: n }]]) {
+    try { await call(method, route, body); } catch { continue; }
+    await wait(test ? 100 : 600); const s = await state(); if (s.name === n) return s;
+  }
+  return { ...(await state()), error: "Kryptex didn't take the new name. Rename it in Kryptex instead." };
+}
 function show() { const e = exe(); return e ? (test ? test.open() : shell.openPath(e)) : "Kryptex isn't installed."; }
-module.exports = { state, start, stop, setDevice, show, host: () => os.hostname() };
+module.exports = { state, start, stop, setDevice, rename, show, host: () => os.hostname() };

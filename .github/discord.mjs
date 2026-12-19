@@ -39,7 +39,7 @@ import { readFileSync } from "node:fs";
 let readme = ""; try { readme = readFileSync(new URL("../README.md", import.meta.url), "utf8"); } catch { /* none */ }
 const shots = [...readme.matchAll(/\*\*([^*\n]+)\*\*\s*\n\s*\n!\[([^\]]*)\]\((docs\/images\/[\w.-]+\.gif)\)/g)].map(m => ({ title: m[1].trim(), description: m[2].trim().slice(0, 300), color: 0xf3b950, url: site, image: { url: raw(m[3]) } }));
 const messages = [];
-const grid = ["update", "rigs", "share"].map(n => shots.find(x => x.image.url.endsWith(`/${n}.gif`))).filter(Boolean).slice(0, 3).map(x => ({ url: embed.url, image: x.image }));
+const grid = ["rename", "update", "rigs"].map(n => shots.find(x => x.image.url.endsWith(`/${n}.gif`))).filter(Boolean).slice(0, 3).map(x => ({ url: embed.url, image: x.image }));
 if (!galleryOnly) messages.push({ username: "Rig Stats", embeds: [embed, ...grid], allowed_mentions: { parse: [] } });
 if (galleryOnly) for (let i = 0; i < shots.length; i += 10) messages.push({ username: "Rig Stats", content: i ? "" : `📸 **What's in ${rel.name || tag}**`, embeds: shots.slice(i, i + 10).map(e => ({ ...e, url: undefined })), allowed_mentions: { parse: [] } });
 if (dry) { console.log(JSON.stringify(messages, null, 2)); process.exit(0); }
