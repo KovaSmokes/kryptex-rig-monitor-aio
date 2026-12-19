@@ -136,13 +136,45 @@ const MineView = (() => {
     });
     spark();
   }
+  // The last hour for every device: a line each, with a temperature scale, times along the bottom, the hot limit, and
+  // a crosshair that reads every device at the moment you point at.
+  const LINES = ["var(--h1)", "var(--h3)", "var(--h2)", "var(--good)"];
   function spark() {
-    const pts = temps;
-    if (pts.length < 2) { if (!parts.spark.querySelector("p")) parts.spark.replaceChildren(el("p", { class: "muted" }, "The graph fills in while Rig Stats is open.")); return; }
-    const W = 600, H = 90, t0 = pts[0].t, t1 = pts.at(-1).t, vs = pts.map(p => p.v), lo = Math.min(...vs) - 2, hi = Math.max(...vs) + 2;
-    const d = pts.map((p, i) => `${i ? "L" : "M"}${((p.t - t0) / (t1 - t0 || 1) * W).toFixed(1)} ${(H - (p.v - lo) / (hi - lo) * H).toFixed(1)}`).join("");
-    const g = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "spark2", preserveAspectRatio: "none", role: "img", "aria-label": `Hottest device's temperature over the last ${Math.round((t1 - t0) / 60000)} minutes, now ${vs.at(-1)} °C` });
-    g.append(sv("path", { class: "area", d: d + `L${W} ${H}L0 ${H}Z` }), sv("path", { d })); parts.spark.replaceChildren(g);
+    if (parts.spark.querySelector('.tcross[visibility="visible"]')) return; // Don't redraw under the pointer.
+    const devs = [...byDev.entries()].map(([id, h]) => ({ id, h, d: s?.devices.find(x => x.id === id) })).filter(x => x.d && x.h.pts.length);
+    const all = devs.flatMap(x => x.h.pts);
+    if (all.length < 4) { if (!parts.spark.querySelector("p")) parts.spark.replaceChildren(el("p", { class: "muted" }, "The graph fills in while Rig Stats is open.")); return; }
+    // A single reading far from both neighbours is a hiccup in what Kryptex reported, not a real change: it's left out.
+    const series = devs.map((x, i) => ({ ...x, pts: clean(x.h.pts), color: LINES[i % LINES.length] }));
+    const W = Math.max(320, parts.spark.clientWidth || 900), H = 230, L = 44, R = 12, T = 12, B = 28, now = Date.now(), t0 = now - 3600000;
+    const vs = series.flatMap(x => x.pts.map(p => p.v)), hot = Math.min(...series.map(x => limit(x.d)));
+    let lo = Math.floor((Math.min(...vs) - 4) / 10) * 10, hi = Math.ceil((Math.max(...vs) + 4) / 10) * 10; if (hot - hi <= 8 && hot > hi) hi = Math.ceil((hot + 2) / 10) * 10; if (hi - lo < 20) hi = lo + 20;
+    const x = t => L + (t - t0) / 3600000 * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    const g = sv("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: "tchart", role: "img", "aria-label": `Temperature of each device over the last hour. ${series.map(x => `${x.d.name} now ${x.pts.at(-1).v} °C`).join(". ")}.` });
+    for (let v = lo; v <= hi; v += 10) { g.append(sv("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) })); const t = sv("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }); t.textContent = `${v}°`; g.append(t); }
+    for (let m = 60; m >= 0; m -= 15) { const tt = now - m * 60000, t = sv("text", { x: x(tt), y: H - 8, "text-anchor": m === 60 ? "start" : m === 0 ? "end" : "middle" }); t.textContent = m === 0 ? "Now" : clock(tt); g.append(t, sv("line", { class: "grid v", x1: x(tt), x2: x(tt), y1: T, y2: H - B })); }
+    if (hot <= hi) { g.append(sv("line", { class: "hotline", x1: L, x2: W - R, y1: y(hot), y2: y(hot) })); const t = sv("text", { class: "hotlab", x: W - R - 4, y: y(hot) - 5, "text-anchor": "end" }); t.textContent = `Hot from ${hot} °C`; g.append(t); }
+    for (const sr of series) {
+      // Gaps of more than a minute (Rig Stats closed, PC asleep) break the line instead of joining across.
+      let dd = "", prev = 0; for (const p of sr.pts) { dd += `${!prev || p.t - prev > 60000 ? "M" : "L"}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`; prev = p.t; }
+      g.append(sv("path", { class: "tl", d: dd, style: `stroke:${sr.color}` }));
+      const last = sr.pts.at(-1); g.append(sv("circle", { cx: x(last.t), cy: y(last.v), r: 3.5, style: `fill:${sr.color}` }));
+    }
+    const cross = sv("g", { class: "tcross", visibility: "hidden" }), vline = sv("line", { y1: T, y2: H - B }); cross.append(vline); g.append(cross);
+    const tip = el("div", { class: "ttip", hidden: "" });
+    const legend = el("div", { class: "tleg" }, ...series.map(sr => el("span", {}, el("i", { style: `background:${sr.color}` }), `${sr.d.name.replace(/\(R\)|\(TM\)/g, "")} `, el("b", {}, `${sr.pts.at(-1).v} °C`))));
+    const wrap = el("div", { class: "twrap" }, g, tip);
+    g.addEventListener("pointermove", e => {
+      const r = g.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width; if (px < L || px > W - R) return hide();
+      const t = t0 + (px - L) / (W - L - R) * 3600000, near = series.map(sr => ({ sr, p: sr.pts.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a) })).filter(n => Math.abs(n.p.t - t) < 90000);
+      if (!near.length) return hide();
+      vline.setAttribute("x1", px); vline.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+      tip.replaceChildren(el("b", {}, clock(near[0].p.t)), ...near.map(n => el("span", {}, el("i", { style: `background:${n.sr.color}` }), `${n.p.v} °C`)));
+      tip.hidden = false; tip.style.left = Math.min(r.width - 150, Math.max(0, (e.clientX - r.left) + 12)) + "px";
+    });
+    const hide = () => { cross.setAttribute("visibility", "hidden"); tip.hidden = true; };
+    g.addEventListener("pointerleave", hide);
+    parts.spark.replaceChildren(legend, wrap);
   }
   // Temperatures are kept while Rig Stats is open, so the graph has the last hour even when the tab wasn't showing.
   function remember() {
@@ -152,7 +184,9 @@ const MineView = (() => {
   }
   // Each device's own readings: the last hour for its graph, and lowest, average, highest and time spent hot since
   // Rig Stats opened. Kept for every device Kryptex reports a temperature for, mining or not.
-  const byDev = new Map();
+  const byDev = new Map(), KEEP = "rigStatsTemps";
+  try { for (const [id, pts] of Object.entries(JSON.parse(localStorage.getItem(KEEP) || "{}"))) { const p = pts.filter(q => q.t > Date.now() - 3600000); if (p.length) { const vs = p.map(q => q.v); byDev.set(+id, { pts: p, lo: Math.min(...vs), hi: Math.max(...vs), hiAt: p[vs.indexOf(Math.max(...vs))].t, sum: vs.reduce((a, b) => a + b, 0), n: vs.length, hot: 0, last: 0 }); } } } catch { /* start fresh */ }
+  let keptAt = 0; const keep = () => { if (!byDev.size || Date.now() - keptAt < 60000) return; keptAt = Date.now(); try { localStorage.setItem(KEEP, JSON.stringify(Object.fromEntries([...byDev].map(([id, h]) => [id, h.pts])))); } catch { /* not kept */ } };
   const limit = d => d.type === "cpu" ? 85 : 83, scale = d => d.type === "cpu" ? [30, 100] : [30, 95];
   function rememberDevices() {
     const now = Date.now();
@@ -165,8 +199,17 @@ const MineView = (() => {
       if (d.temp < h.lo) h.lo = d.temp; if (d.temp > h.hi) { h.hi = d.temp; h.hiAt = now; }
       while (h.pts.length && h.pts[0].t < now - 3600000) h.pts.shift();
     }
+    keep();
   }
   const clock = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  // A single reading far from both neighbours is a hiccup in what Kryptex reported, not a real change: it's left out.
+  const clean = pts => pts.filter((p, i) => !(i > 0 && i < pts.length - 1 && Math.abs(p.v - pts[i - 1].v) > 12 && Math.abs(p.v - pts[i + 1].v) > 12));
+  // Lowest, average, highest and time spent hot over the last hour, from the same readings as the graphs.
+  function stats(d, h) {
+    const pts = clean(h.pts), vs = pts.map(p => p.v), hi = Math.max(...vs), lim = limit(d);
+    let hot = 0; pts.forEach((p, i) => { if (i && p.v >= lim && pts[i - 1].v >= lim) hot += Math.min(p.t - pts[i - 1].t, 60000); });
+    return { lo: Math.min(...vs), hi, avg: Math.round(vs.reduce((a, b) => a + b, 0) / vs.length), hiAt: pts[vs.indexOf(hi)].t, hot };
+  }
   function tempDetail(card, d) {
     let box = card.querySelector(".tdet");
     const h = byDev.get(d.id);
@@ -186,19 +229,20 @@ const MineView = (() => {
     // Trend over the last 5 minutes.
     const ago = h.pts.find(p => p.t >= Date.now() - 300000), diff = ago ? d.temp - ago.v : 0, span = ago ? Math.max(1, Math.round((Date.now() - ago.t) / 60000)) : 0;
     box.querySelector(".ttr").textContent = !d.mining ? "Not mining" : !span ? "" : diff >= 2 ? `↑ ${diff} °C in the last ${span} min` : diff <= -2 ? `↓ ${-diff} °C in the last ${span} min` : `Steady over the last ${span} min`;
-    const r = box.querySelector(".trange"); r.setAttribute("aria-label", `${d.temp} °C now. Lowest ${h.lo} °C, highest ${h.hi} °C since Rig Stats opened.`);
-    Object.assign(r.querySelector("em").style, { left: pct(h.lo), width: `calc(${pct(h.hi)} - ${pct(h.lo)})` }); r.querySelector("i").style.left = pct(d.temp);
+    const st = stats(d, h);
+    const r = box.querySelector(".trange"); r.setAttribute("aria-label", `${d.temp} °C now. Lowest ${st.lo} °C, highest ${st.hi} °C in the last hour.`);
+    Object.assign(r.querySelector("em").style, { left: pct(st.lo), width: `calc(${pct(st.hi)} - ${pct(st.lo)})` }); r.querySelector("i").style.left = pct(d.temp);
     box.querySelector(".tmin").textContent = `${lo} °C`; box.querySelector(".tmax").textContent = `${hi} °C`;
     const set = (k, v) => { box.querySelector(`[data-k="${k}"]`).textContent = v; };
-    set("Lowest", `${h.lo} °C`); set("Average", `${Math.round(h.sum / h.n)} °C`); set("Highest", `${h.hi} °C`); set("Hot time", `${Math.round(h.hot / 60000)} min`);
-    box.querySelector(".tgrid div:last-child").title = `Time at or above ${lim} °C since Rig Stats opened`;
-    box.querySelector(".tpeak").textContent = `Peak ${h.hi} °C at ${clock(h.hiAt)}`;
+    set("Lowest", `${st.lo} °C`); set("Average", `${st.avg} °C`); set("Highest", `${st.hi} °C`); set("Hot time", `${Math.round(st.hot / 60000)} min`);
+    box.querySelector(".tgrid div:last-child").title = `Time at or above ${lim} °C in the last hour`;
+    box.querySelector(".tpeak").textContent = `Peak ${st.hi} °C at ${clock(st.hiAt)}`;
     // Its own line for the last hour.
     const g = box.querySelector(".tgraph");
     if (h.pts.length < 2) { if (!g.querySelector("p")) g.replaceChildren(el("p", { class: "muted" }, "Fills in while Rig Stats is open.")); return; }
-    const W = 300, H = 54, t0 = h.pts[0].t, t1 = h.pts.at(-1).t, vmin = Math.min(...h.pts.map(p => p.v)) - 2, vmax = Math.max(...h.pts.map(p => p.v)) + 2;
+    const cp = clean(h.pts), W = 300, H = 54, t0 = cp[0].t, t1 = cp.at(-1).t, vmin = Math.min(...cp.map(p => p.v)) - 2, vmax = Math.max(...cp.map(p => p.v)) + 2;
     const x = t => (t - t0) / Math.max(1, t1 - t0) * W, y = v => H - (v - vmin) / Math.max(1, vmax - vmin) * H;
-    const line = h.pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join("");
+    const line = cp.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join("");
     const svgEl = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "tline", preserveAspectRatio: "none", role: "img", "aria-label": `${d.name} temperature over the last hour` }); svgEl.append(sv("path", { d: line })); g.replaceChildren(svgEl);
   }
 
