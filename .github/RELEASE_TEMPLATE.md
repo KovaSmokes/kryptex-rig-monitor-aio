@@ -14,7 +14,6 @@ One plain sentence that says what this release does.
 | Platform | File |
 | --- | --- |
 | Windows | `RigStats.exe` |
-| Chrome, Edge, Brave | `rig-stats-chrome.zip` |
 | Phones | Share to phones link, updates automatically |
 
 *To update, delete the old version and download the new one. Settings and streaks are kept.*

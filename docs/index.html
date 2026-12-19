@@ -67,7 +67,7 @@ footer{margin-top:72px;padding:24px 0 56px;border-top:1px solid var(--line);colo
 <header class="hero wrap"><div class="copy">
   <h1 class="reveal">Every rig.<br>Live.</h1>
   <p class="lead reveal r2">Temperature, power and pay for every Kryptex rig on your account, on one wall that moves as they do. <b>Free, and it only reads your stats.</b></p>
-  <div class="get reveal r3"><a class="main" id="exe" href="https://github.com">Download for Windows</a><a id="zip" href="https://github.com">Chrome extension</a></div>
+  <div class="get reveal r3"><a class="main" id="exe" href="https://github.com">Download for Windows</a></div>
   <p id="rel" class="reveal r4" aria-live="polite"></p>
 </div><div id="fan" aria-hidden="true"></div></header>
 
@@ -123,8 +123,7 @@ footer{margin-top:72px;padding:24px 0 56px;border-top:1px solid var(--line);colo
   <h2 class="big">Get started.</h2>
   <div class="how">
     <section><h3>Windows app</h3><ol><li>Download <b>RigStats.exe</b> and open it.</li><li>If Windows says it protected your PC, that's because the app isn't signed with a paid certificate. Check that you downloaded it from this page before choosing to run it.</li><li>Choose <b>Sign in</b>. The box shows Kryptex's own login page and closes once you're in.</li></ol></section>
-    <section><h3>Chrome, Edge or Brave</h3><ol><li>Download the zip and extract it to a folder you'll keep.</li><li>Open <b>chrome://extensions</b> and turn on <b>Developer mode</b>.</li><li>Choose <b>Load unpacked</b> and pick the <b>rig-stats</b> folder.</li><li>Sign in at kryptex.com and leave its Hardware page open in a tab.</li></ol></section>
-    <section><h3>Updating</h3><p>On Windows, from version 2.18.0, press <b>Update now</b> when the app says a new version is out. Otherwise, delete the old version and download the new one here. On Windows, your sign-in, streaks and themes stay on your PC. In Chrome, extract the new folder in the same place as the old one, then press the reload arrow on the extension. Don't press Remove, or your streaks and themes are erased.</p></section>
+    <section><h3>Updating</h3><p>From version 2.18.0, Rig Stats tells you when a new version is out, with a Windows notification and a notice in the app. Press <b>Update now</b> and it updates itself, keeping your sign-in, streaks and themes. On older versions, delete the old RigStats.exe and download the new one here.</p></section>
     <section><h3>Good to know</h3><ul><li>Pay and the money animation are based on Kryptex's estimates. Your account balance is the exact figure.</li><li>Streaks and graphs start from the first time you open it, and each PC keeps its own.</li><li>Your sign-in stays on your PC. Only sign in on computers you trust.</li></ul></section>
   </div>
 </section>
@@ -144,7 +143,7 @@ if (!still && "IntersectionObserver" in window) {
 } else document.querySelectorAll(".media video").forEach(v => { v.controls = true; });
 const owner = location.hostname.split(".")[0], repo = location.pathname.split("/")[1] || location.hostname, home = `https://github.com/${owner}/${repo}`, $ = i => document.getElementById(i);
 if (location.hostname.endsWith(".github.io")) {
-  $("exe").href = home + "/releases/latest/download/RigStats.exe"; $("zip").href = home + "/releases/latest/download/rig-stats-chrome.zip"; $("src").href = home;
+  $("exe").href = home + "/releases/latest/download/RigStats.exe"; $("src").href = home;
   fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`).then(r => r.ok ? r.json() : Promise.reject()).then(r => { $("rel").textContent = `Version ${r.tag_name.replace(/^v/, "")}, released ${new Date(r.published_at).toLocaleDateString([], { dateStyle: "long" })}`; }).catch(() => { $("rel").textContent = "The first version is still being built. Check back in a few minutes."; });
 }
 </script></body></html>

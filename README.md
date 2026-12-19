@@ -8,15 +8,13 @@
 A free, read-only wall of every rig on your Kryptex account: live temperature, power and pay, a money animation as rigs earn, nine themes, live coin prices, graphs, streaks, a Mine tab, and Share to phones for viewing on any phone. Not made by or connected to Kryptex.
 
 - `RigStats.exe` is the Windows app. It opens Kryptex's own sign-in page, then only reads the rig list and balance.
-- `rig-stats-chrome.zip` is the extension for Chrome, Edge and Brave. Install steps are in its `README.txt`.
 - **On your phone (iPhone or Android), with nothing to install:** in the Windows app, open Settings → **Share to phones**, turn it on and scan the QR code. Your rigs open in the phone's browser, view only. In Safari, Share → Add to Home Screen makes it open like an app.
 
 ## Updating
 
-Delete the old version and download the new one from the [download page](https://kovasmokes.github.io/kryptex-rig-monitor-aio/docs/).
-
-- **Windows:** from version 2.18.0, press **Update now** when the app says a new version is out. Older versions: delete your old `RigStats.exe`, then download and open the new one. Your sign-in, streaks and themes stay on your PC.
-- **Chrome, Edge or Brave:** delete the old `rig-stats` folder and extract the new one in the same place. Then press the reload arrow on Rig Stats in `chrome://extensions`. Don't press **Remove** there, or your streaks and themes are erased.
+- From version 2.18.0, Rig Stats tells you when a new version is out, with a Windows notification and a notice in the app. Press **Update now**: it downloads, checks and reopens on the new version, and removes the old one.
+- Older versions: delete your old `RigStats.exe`, then download and open the new one. Your sign-in, streaks and themes stay on your PC.
+- The Chrome extension is no longer updated. Version 2.18.1 was the last one; use the Windows app instead.
 
 ## Preview
 
