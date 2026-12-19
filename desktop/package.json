@@ -46,7 +46,9 @@
    "runAsNode": false,
    "enableNodeOptionsEnvironmentVariable": false,
    "enableNodeCliInspectArguments": false,
-   "enableCookieEncryption": true
+   "enableCookieEncryption": true,
+   "onlyLoadAppFromAsar": true,
+   "enableEmbeddedAsarIntegrityValidation": true
   },
   "asar": true
  },
