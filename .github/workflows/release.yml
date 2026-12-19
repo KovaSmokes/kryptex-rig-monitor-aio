@@ -65,3 +65,10 @@ jobs:
             *"$VERSION"*) tail -n +2 RELEASE_NOTES.md > notes.md; gh release edit "v$VERSION" --title "$title" --notes-file notes.md ;;
             *) echo "RELEASE_NOTES.md is for another version, so it was left out" ;;
           esac
+      # Announces the new release in Discord, once its notes are in place. Skipped when DISCORD_WEBHOOK_URL isn't set.
+      - if: steps.v.outputs.new == 'true'
+        name: Post to Discord
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node .github/discord.mjs "v$VERSION"
