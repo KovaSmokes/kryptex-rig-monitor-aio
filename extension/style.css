@@ -407,3 +407,7 @@ body.tv .poolsec .sub{display:none}
 .fxopt{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:7px 10px;border-radius:calc(var(--r) - 2px);cursor:pointer;outline:none}
 .fxopt:hover,.fxopt:focus-visible{background:color-mix(in srgb,currentColor 8%,transparent)}
 .fxopt[aria-selected=true]{background:color-mix(in srgb,var(--gold) 18%,transparent)}
+.fxpre{display:flex;flex-wrap:wrap;gap:7px}
+.fxpre button{display:flex;align-items:center;gap:8px;background:var(--well);border:1px solid var(--line);border-radius:99px;padding:5px 12px 5px 8px;color:inherit;font:inherit;font-size:.92em;cursor:pointer}
+.fxpre button[aria-pressed=true]{border-color:var(--gold)}
+.fxpre .dots{display:flex}.fxpre .dots i{width:12px;height:12px;border-radius:50%;margin-right:-3px;border:1.5px solid var(--well)}
