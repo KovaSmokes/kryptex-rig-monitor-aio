@@ -112,10 +112,48 @@ function reader() {
   viewer = new BrowserWindow({ show: false, width: 1280, height: 900, focusable: false, skipTaskbar: true, webPreferences: { partition: "persist:kryptex", sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false, backgroundThrottling: false, spellcheck: false, webgl: false } });
   lock(viewer.webContents); viewer.webContents.setAudioMuted(true); viewerAt = Date.now(); viewer.loadURL(SITE + HARDWARE).catch(() => {}); return true;
 }
+// Each computer as the dashboard itself keeps it: its fixed ID, the name it was listed with, and its live name (the
+// dashboard updates "settings.computerName" as each Kryptex app reports in). Runs inside the hidden page.
+function pageComputers() {
+  /* global document */
+  const out = new Map(), seen = new Set();
+  const visit = (o, d) => {
+    if (d > 9 || !o || typeof o !== "object" || seen.has(o)) return; seen.add(o);
+    if (Array.isArray(o)) { for (const x of o.slice(0, 500)) visit(x, d + 1); return; }
+    let ui = null; try { ui = o.ui_name; } catch { return; }
+    if (typeof ui === "string" && ui.trim()) {
+      const id = [o.hashid, o.id, o.computer_id, o.pk].find(x => x != null && String(x).length < 64);
+      let live = null; try { const n = o.settings && o.settings.computerName; if (typeof n === "string" && n.trim()) live = n.trim(); } catch { /* none */ }
+      if (id != null) { const k = "c" + String(id), had = out.get(k); if (!had || (live && !had.live)) out.set(k, { id: k, ui: ui.trim(), live }); }
+    }
+    let vals; try { vals = Object.values(o); } catch { return; } for (const v of vals) visit(v, d + 1);
+  };
+  for (const sc of document.querySelectorAll("script")) { const t = (sc.textContent || "").trim(); if (/^[[{]/.test(t) && t.length < 3e6) { try { visit(JSON.parse(t), 0); } catch { /* not JSON */ } } }
+  for (const el of document.querySelectorAll("*")) {
+    for (const at of el.attributes) { const v = at.value; if (v.length > 20 && v.length < 3e6 && /^\s*[[{]/.test(v)) { try { visit(JSON.parse(v), 0); } catch { /* not JSON */ } } }
+    const c = el.__vueParentComponent; if (c) { try { visit(c.props, 0); visit(c.setupState, 0); visit(c.data, 0); visit(c.ctx && c.ctx.$data, 0); } catch { /* not readable */ } }
+  }
+  return [...out.values()];
+}
+let comps = { at: 0, list: [] };
+const normName = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+// Gives each row its computer's fixed ID and its current name, so renamed rigs keep their history (see renameRigs).
+async function attachIds(rows) {
+  if (Date.now() - comps.at > 10000) { comps = { at: Date.now(), list: await viewer.webContents.executeJavaScript(`(${pageComputers.toString()})()`).catch(() => []) }; if (!Array.isArray(comps.list)) comps.list = []; }
+  const used = new Set();
+  for (const r of rows) {
+    const n = normName(r.worker), match = x => [x.ui, x.live].some(v => v && (normName(v) === n || (n.length >= 10 && normName(v).length >= 10 && (normName(v).startsWith(n) || n.startsWith(normName(v))))));
+    const c = comps.list.find(x => !used.has(x.id) && match(x)); if (!c) continue;
+    used.add(c.id); r.id = c.id;
+    // Listed under one name, reporting another: renamed since the page loaded. Say which, so the history follows.
+    if (c.live && normName(c.live) !== n) { r.from = r.worker; r.worker = c.live; } else if (c.live && c.ui && normName(c.ui) !== normName(c.live)) r.from = c.ui;
+  }
+}
 async function peek() {
   if (!alive(viewer)) return null;
   const html = await viewer.webContents.executeJavaScript("document.documentElement.outerHTML").catch(() => ""), found = html ? box.read.readComputers(html) : null;
   if (!found || !box.read.trusted(found)) return null;
+  await attachIds(found.rows);
   const key = JSON.stringify([found.rows.map(x => [x.worker, x.temp, x.watts, x.daily]), found.meta]), now = Date.now();
   seen = { data: tidy({ rows: found.rows, meta: found.meta }), key, changed: key === seen.key ? seen.changed : now, read: now }; return found;
 }
@@ -128,7 +166,8 @@ async function live() {
     await peek();
     // If nothing on the page has moved for a while, load it again for fresh numbers.
     const wait = alive(win) && win.isVisible() && !win.isMinimized() ? 25000 : 55000;
-    if (alive(viewer) && !viewer.webContents.isLoading() && Date.now() - Math.max(seen.changed, viewerAt) > wait) { viewerAt = Date.now(); viewer.loadURL(SITE + HARDWARE).catch(() => {}); }
+    // Readings change all the time, so also load it again every few minutes regardless: new and renamed computers show up.
+    if (alive(viewer) && !viewer.webContents.isLoading() && (Date.now() - Math.max(seen.changed, viewerAt) > wait || Date.now() - viewerAt > 180000)) { viewerAt = Date.now(); comps.at = 0; viewer.loadURL(SITE + HARDWARE).catch(() => {}); }
   }
   return seen.data && Date.now() - seen.read < 60000 ? { ...seen.data, changed: seen.changed } : null;
 }
@@ -151,6 +190,7 @@ async function readAccount() {
   pool = []; try { pool = tidy(box.read.parseHardware(p.html).map(box.read.normalize)); } catch { /* no pool list */ }
   let found = box.read.readComputers(p.html);
   if (!box.read.trusted(found)) found = await drawn() || { rows: [], meta: found.meta };
+  else if (alive(viewer)) await attachIds(found.rows);
   poolAt = Date.now();
   return tidy({ rows: found.rows, meta: found.meta, pool });
 }

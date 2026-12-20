@@ -45,8 +45,8 @@ async function run() {
     if (!data.rows.length) { if (Object.keys(before).length) failed++; next[id] = before; continue; }
     if (a.kind === "account") {
       // Renamed computers: same link ID, new name. Also the renames this app made itself (Mine tab, Admin tab).
-      const ids = rigIds[id] && typeof rigIds[id] === "object" ? rigIds[id] : (rigIds[id] = {}), pairs = [], names = new Set(data.rows.filter(w => w.id).map(w => w.worker));
-      for (const w of data.rows) if (w.id) { const was = ids[w.id]; if (was && was !== w.worker && !names.has(was)) pairs.push([was, w.worker]); ids[w.id] = w.worker; }
+      const ids = rigIds[id] && typeof rigIds[id] === "object" ? rigIds[id] : (rigIds[id] = {}), pairs = [], names = new Set(data.rows.filter(w => w.id || w.flag).map(w => w.worker));
+      for (const w of data.rows) if (w.id) { const was = ids[w.id] || w.from; if (was && was !== w.worker && !names.has(was) && !pairs.some(p => p[0] === was)) pairs.push([was, w.worker]); ids[w.id] = w.worker; }
       // A rename the app made counts once Kryptex lists the new name; until then it waits (for a day at most).
       for (const x of renamed) if (x && x.acct === id && typeof x.old === "string" && typeof x.n === "string" && x.old !== x.n && data.rows.some(w => w.worker === x.n) && !names.has(x.old)) { if (!pairs.some(p => p[0] === x.old)) pairs.push([x.old, x.n]); doneRenames.push(x); }
       if (pairs.length) {
