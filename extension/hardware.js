@@ -22,10 +22,10 @@ const SUMMARY = /Profitability|Power usage|GPUs|\d+\s*Online|\d+\s*Offline|Hashr
 const rowish = t => !SUMMARY.test(t) && /\/\s*mo\b|°\s*[CF]|calculating/i.test(t);
 
 // A list is only trusted if it agrees with the page: when Kryptex says PCs are online, most of them must show a reading.
-const trusted = r => r.rows.length > 0 && r.rows.filter(x => x.flag).length >= (r.meta.online || 0) * .6;
+const trusted = r => r.rows.length > 0 && (r.meta.dataset || r.rows.filter(x => x.flag).length >= (r.meta.online || 0) * .6);
 // Words Kryptex uses as labels on the Hardware page, never as rig names. Also matches "Profitability (2)" from older readings.
 const notRig = n => /^(?:profitability|power usage|power|hashrate|total hashrate|balance|earnings|income|online|offline|readings|devices|status|computers|hardware)(?:\s*\(\d+\))?$/i.test(String(n || "").trim());
-function readComputers(source) {
+function readRendered(source) {
   const html = source.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style|template|noscript|svg)\b[\s\S]*?<\/\1>/gi, " ");
   const links = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)].map(m => ({ at: m.index, end: m.index + m[0].length, href: decode((m[1].match(/href\s*=\s*["']([^"']*)/i) || [])[1] || ""), name: plain(m[2]) }))
     .filter(l => l.name && !/^(#|javascript:)?$/.test(l.href));
@@ -54,6 +54,30 @@ function readComputers(source) {
   const top = plain(html.slice(0, first)), m = (re, i = 1) => amount((top.match(re) || [])[i] || "x");
   const st = top.match(/(\d+)\s*Online[^\d]{0,12}(\d+)\s*Offline/i);
   return { rows, meta: { sign: rows.find(r => r.sign)?.sign || "", hash: hashes(top), watts: m(new RegExp(`Power usage\\s*${N}\\s*W`, "i")), monthly: m(new RegExp(`Profitability\\s*[^\\d]{0,4}${N}\\s*/\\s*mo`, "i")), daily: m(new RegExp(`Profitability[\\s\\S]{0,60}?/\\s*mo\\s*·?\\s*[^\\d]{0,4}${N}\\s*/\\s*d`, "i")), online: st ? +st[1] : null, total: st ? +st[1] + +st[2] : null } };
+}
+
+// The Hardware page also carries its list of computers as data ("computerDataset"), even before its scripts draw the
+// list: every computer on the account with its fixed ID, name, online state and earnings. That list decides which
+// rigs exist and what they're called; the drawn list adds temperatures, power and hashrates when it's there.
+function readDataset(source) {
+  const m = source.match(/<script[^>]*id=["']computerDataset["'][^>]*>([\s\S]*?)<\/script>/i); if (!m) return null;
+  let list; try { list = JSON.parse(decode(m[1].trim())); } catch { return null; }
+  if (!Array.isArray(list)) return null;
+  return list.filter(c => c && typeof c === "object" && String(c.ui_name || c.name || "").trim()).slice(0, 500).map(c => {
+    const id = [c.hashid, c.id].find(x => x != null && String(x).length < 64);
+    return Object.assign(normalize({ name: String(c.ui_name || c.name).trim().slice(0, 80), is_online: c.is_online === true, profit_daily: c.profit_daily, profit_monthly: c.profit_monthly }), { id: id == null ? undefined : "c" + id, online: c.is_online === true });
+  });
+}
+function readComputers(source) {
+  const drawn = readRendered(source), data = readDataset(source);
+  if (!data || !data.length) return drawn;
+  const key = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim(), used = new Set();
+  const match = r => { const n = key(r.worker); return drawn.rows.find(d => !used.has(d) && (key(d.worker) === n || (n.length >= 10 && key(d.worker).length >= 10 && (key(d.worker).startsWith(n) || n.startsWith(key(d.worker)))))); };
+  const rows = data.map(r => { const d = match(r); if (d) used.add(d);
+    // With the drawn row: its readings, under the data's name and ID. Without it: online and earning counts as running.
+    return d ? { ...d, worker: r.worker, id: r.id, daily: d.daily ?? r.daily, monthly: d.monthly ?? r.monthly } : { ...r, flag: r.online && (r.daily || 0) > 0 }; });
+  const sign = drawn.meta.sign || "";
+  return { rows, meta: { ...drawn.meta, sign, dataset: true, total: data.length, online: data.filter(r => r.online).length, computers: data.map(r => r.worker) } };
 }
 
 // A description of the page's layout with every name, number and address masked.
