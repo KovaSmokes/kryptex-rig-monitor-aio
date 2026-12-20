@@ -12,6 +12,8 @@ const Live = (() => {
     return best?.r || null;
   }
   async function tick() {
+    // Rigs tab showing "No rigs found" while the Hardware page has rigs again: draw it again (at most every 15 s).
+    if (!busy && !document.hidden && acct?.kind === "account" && globalThis.desktop && !applyRigs && !sampling && Date.now() - (tick.retry || 0) > 15000) { tick.retry = Date.now(); desktop.live().then(r => { if (r?.rows?.length && !applyRigs) render(); }).catch(() => {}); }
     if (busy || document.hidden || !acct?.kind || failed || !applyRigs) return stamp(); busy = true;
     const a = acct, my = seq;
     try {

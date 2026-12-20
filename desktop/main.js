@@ -106,7 +106,7 @@ async function page(p) {
   return r.ok ? { html } : { error: `Kryptex returned an error (${r.status})` };
 }
 // The rig list is drawn by the Hardware page itself, so keep that page in a window that is never shown and read it as it changes.
-let seen = { data: null, key: "", changed: 0, read: 0 }, pool = [], poolAt = 0;
+let seen = { data: null, key: "", changed: 0, read: 0 }, pool = [], poolAt = 0, pending = null;
 function reader() {
   if (alive(viewer)) return false;
   viewer = new BrowserWindow({ show: false, width: 1280, height: 900, focusable: false, skipTaskbar: true, webPreferences: { partition: "persist:kryptex", sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false, backgroundThrottling: false, spellcheck: false, webgl: false } });
@@ -129,9 +129,11 @@ function pageComputers() {
     let vals; try { vals = Object.values(o); } catch { return; } for (const v of vals) visit(v, d + 1);
   };
   for (const sc of document.querySelectorAll("script")) { const t = (sc.textContent || "").trim(); if (/^[[{]/.test(t) && t.length < 3e6) { try { visit(JSON.parse(t), 0); } catch { /* not JSON */ } } }
+  const stop = Date.now() + 600; // never hold up the page for long
   for (const el of document.querySelectorAll("*")) {
+    if (Date.now() > stop) break;
     for (const at of el.attributes) { const v = at.value; if (v.length > 20 && v.length < 3e6 && /^\s*[[{]/.test(v)) { try { visit(JSON.parse(v), 0); } catch { /* not JSON */ } } }
-    const c = el.__vueParentComponent; if (c) { try { visit(c.props, 0); visit(c.setupState, 0); visit(c.data, 0); visit(c.ctx && c.ctx.$data, 0); } catch { /* not readable */ } }
+    const c = el.__vueParentComponent; if (c) { try { visit(c.props, 0); visit(c.setupState, 0); visit(c.data, 0); } catch { /* not readable */ } }
   }
   return [...out.values()];
 }
@@ -139,7 +141,10 @@ let comps = { at: 0, list: [] };
 const normName = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
 // Gives each row its computer's fixed ID and its current name, so renamed rigs keep their history (see renameRigs).
 async function attachIds(rows) {
-  if (Date.now() - comps.at > 10000) { comps = { at: Date.now(), list: await viewer.webContents.executeJavaScript(`(${pageComputers.toString()})()`).catch(() => []) }; if (!Array.isArray(comps.list)) comps.list = []; }
+  if (Date.now() - comps.at > 30000 && !viewer.webContents.isLoading()) {
+    const list = await Promise.race([viewer.webContents.executeJavaScript(`(${pageComputers.toString()})()`).catch(() => null), new Promise(r => setTimeout(r, 4000, null))]);
+    comps = { at: Date.now(), list: Array.isArray(list) && list.length ? list : comps.list };
+  }
   const used = new Set();
   for (const r of rows) {
     const n = normName(r.worker), match = x => [x.ui, x.live].some(v => v && (normName(v) === n || (n.length >= 10 && normName(v).length >= 10 && (normName(v).startsWith(n) || n.startsWith(normName(v))))));
@@ -168,7 +173,7 @@ async function live() {
     // If nothing on the page has moved for a while, load it again for fresh numbers.
     const wait = alive(win) && win.isVisible() && !win.isMinimized() ? 25000 : 55000;
     // Readings change all the time, so also load it again every few minutes regardless: new and renamed computers show up.
-    if (alive(viewer) && !viewer.webContents.isLoading() && (Date.now() - Math.max(seen.changed, viewerAt) > wait || Date.now() - viewerAt > 180000)) { viewerAt = Date.now(); comps.at = 0; viewer.loadURL(SITE + HARDWARE).catch(() => {}); }
+    if (alive(viewer) && !viewer.webContents.isLoading() && !pending && (Date.now() - Math.max(seen.changed, viewerAt) > wait || Date.now() - viewerAt > 180000)) { viewerAt = Date.now(); comps.at = 0; viewer.loadURL(SITE + HARDWARE).catch(() => {}); }
   }
   return seen.data && Date.now() - seen.read < 60000 ? { ...seen.data, changed: seen.changed } : null;
 }
@@ -192,14 +197,13 @@ async function resync() {
   const found = await drawn();
   return found ? { ok: true, computers: comps.list.length } : { error: "Couldn't read the Kryptex Hardware page. Try again." };
 }
-let pending = null;
 const account = () => pending || (pending = readAccount().finally(() => { pending = null; }));
 async function readAccount() {
   if (seen.data && Date.now() - seen.read < 20000 && Date.now() - poolAt < 5 * 60000) return { ...seen.data, pool };
   const p = await page(HARDWARE); if (p.error) return p;
   pool = []; try { pool = tidy(box.read.parseHardware(p.html).map(box.read.normalize)); } catch { /* no pool list */ }
   let found = box.read.readComputers(p.html);
-  if (!box.read.trusted(found)) found = await drawn() || { rows: [], meta: found.meta };
+  if (!box.read.trusted(found)) found = await drawn() || (seen.data && seen.data.rows.length && Date.now() - seen.read < 10 * 60000 ? { rows: seen.data.rows, meta: seen.data.meta } : { rows: [], meta: found.meta });
   else if (alive(viewer)) await attachIds(found.rows);
   poolAt = Date.now();
   if (alive(viewer) && comps.list.length) found.meta.computers = comps.list.map(c => c.live || c.ui);
