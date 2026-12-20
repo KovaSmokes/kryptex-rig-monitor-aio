@@ -178,9 +178,9 @@ async function live() {
   }
   return seen.data && Date.now() - seen.read < 60000 ? { ...seen.data, changed: seen.changed } : null;
 }
-async function drawn() {
+async function drawn(tries = 20) {
   reader(); let last = -1;
-  for (let i = 0; i < 20 && alive(viewer); i++) {
+  for (let i = 0; i < tries && alive(viewer); i++) {
     if (!viewer.webContents.isLoading() && landed() !== HARDWARE) { viewer.destroy(); return null; }
     // Names can appear before their readings, so wait until the number of running PCs settles.
     const found = await peek(), running = found ? found.rows.filter(x => x.flag).length : -1;
@@ -206,6 +206,13 @@ async function readAccount() {
   let found = box.read.readComputers(p.html);
   if (!box.read.trusted(found)) found = await drawn() || (seen.data && seen.data.rows.length && Date.now() - seen.read < 10 * 60000 ? { rows: seen.data.rows, meta: seen.data.meta } : { rows: [], meta: found.meta });
   else if (alive(viewer)) await attachIds(found.rows);
+  // A fresh download of the page lists every computer but has no readings (they're drawn later by its scripts).
+  // Take them from the drawn page: the last reading if there is one, or wait a few seconds for it on first start.
+  if (found.meta.dataset && !found.rows.some(r => r.temp != null || r.watts != null)) {
+    let got = seen.data && Date.now() - seen.read < 10 * 60000 ? seen.data : null;
+    if (!got) { const d = await drawn(8); if (d) got = { rows: d.rows }; }
+    if (got) for (const r of found.rows) { const g = got.rows.find(x => (r.id && x.id === r.id) || normName(x.worker) === normName(r.worker)); if (g) for (const k of ["temp", "watts", "hashrate", "coin", "calc", "flag"]) if (g[k] != null) r[k] = g[k]; }
+  }
   poolAt = Date.now();
   found.meta.computers = found.meta.dataset ? found.rows.map(r => r.worker) : alive(viewer) && comps.list.length ? comps.list.map(c => c.live || c.ui) : undefined;
   return tidy({ rows: found.rows, meta: found.meta, pool });
