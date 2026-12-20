@@ -33,7 +33,8 @@ async function run() {
     for (const q of Object.values(quarters[me] || {})) for (const k of Object.keys(q)) if (!q[k][1] || (q[k][4] === 0 && q[k][5])) delete q[k];
     delete known[me];
   }
-  const { seenAt = {} } = await chrome.storage.local.get("seenAt");
+  const { seenAt = {}, rigIds = {}, myRig = "" } = await chrome.storage.local.get(["seenAt", "rigIds", "myRig"]), store = { daily, quarters, minutes, known, seenAt, myRig }, doneRenames = [];
+  let { renamed = [] } = await chrome.storage.local.get("renamed"); if (!Array.isArray(renamed)) renamed = [];
   const next = {};
   let on = 0, off = 0, failed = 0, shared = null;
   for (const a of s.accounts) {
@@ -42,7 +43,20 @@ async function run() {
     try { data = await api.workers(a); } catch { failed++; next[id] = before; continue; }
     // An empty list is a page that could not be read yet, not every rig stopping at once.
     if (!data.rows.length) { if (Object.keys(before).length) failed++; next[id] = before; continue; }
-    if (a.kind === "account") shared = data;
+    if (a.kind === "account") {
+      // Renamed computers: same link ID, new name. Also the renames this app made itself (Mine tab, Admin tab).
+      const ids = rigIds[id] && typeof rigIds[id] === "object" ? rigIds[id] : (rigIds[id] = {}), pairs = [], names = new Set(data.rows.filter(w => w.id).map(w => w.worker));
+      for (const w of data.rows) if (w.id) { const was = ids[w.id]; if (was && was !== w.worker && !names.has(was)) pairs.push([was, w.worker]); ids[w.id] = w.worker; }
+      // A rename the app made counts once Kryptex lists the new name; until then it waits (for a day at most).
+      for (const x of renamed) if (x && x.acct === id && typeof x.old === "string" && typeof x.n === "string" && x.old !== x.n && data.rows.some(w => w.worker === x.n) && !names.has(x.old)) { if (!pairs.some(p => p[0] === x.old)) pairs.push([x.old, x.n]); doneRenames.push(x); }
+      if (pairs.length) {
+        renameRigs(pairs, store, id);
+        // The old name's leftover row (kept for stopped PCs) goes; the rig shows once, under its new name, with its history.
+        data = { ...data, rows: data.rows.filter(w => w.id || !pairs.some(p => p[0] === w.worker)) };
+        for (const [old, n] of pairs) for (const r of [before]) if (Object.hasOwn(r, old)) { if (!Object.hasOwn(r, n)) r[n] = r[old]; delete r[old]; }
+      }
+      shared = data;
+    }
     // A worker can appear once per reward scheme. It is online if any of them is.
     const now = {};
     for (const w of data.rows) now[w.worker] = now[w.worker] || isOnline(w, s.offlineMinutes);
@@ -68,7 +82,10 @@ async function run() {
     if (down.length) notify(`${down.length === 1 ? down[0] + " is" : down.length + " workers are"} offline`, down, a);
     if (up.length) notify(`${up.length === 1 ? up[0] + " is" : up.length + " workers are"} back online`, up, a);
   }
-  await chrome.storage.local.set({ known: next, history, daily, quarters, since, minutes, readAt, repaired: true, seenAt });
+  const out = { known: next, history, daily, quarters, since, minutes, readAt, repaired: true, seenAt, rigIds };
+  if (store.myRigChanged) out.myRig = store.myRig;
+  if (doneRenames.length) { const { renamed: now = [] } = await chrome.storage.local.get("renamed"); out.renamed = (Array.isArray(now) ? now : []).filter(x => !doneRenames.some(d => d.at === x.at && d.old === x.old)).filter(x => Date.now() - (x.at || 0) < 864e5); }
+  await chrome.storage.local.set(out);
   // Windows app, Share to phones: pass the fresh reading on (sharing.js decides whether to send it).
   if (shared && typeof Sharing !== "undefined") Sharing.rigs(shared).catch(() => {});
   // Price alerts: each one fires once, then waits until it's set up again.

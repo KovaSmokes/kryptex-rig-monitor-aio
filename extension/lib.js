@@ -312,6 +312,34 @@ function mine(rows, myRig) {
   return q ? rows.filter(w => String(w.worker).toLowerCase() === q) : rows;
 }
 
+// ---- Renamed rigs. History is kept by name, so when a rig's name changes everything kept under the old name moves to
+// the new one: the daily log (earnings, uptime, streaks), the last day and hour of readings, online and last-seen times,
+// its own looks, and the My rig setting. If both names already have readings, they're added together.
+function moveRig(all, old, n, how) {
+  if (!all || typeof all !== "object" || !Object.hasOwn(all, old) || old === n) return false;
+  const a = all[old]; delete all[old];
+  if (!Object.hasOwn(all, n) || all[n] === undefined || all[n] === null) { all[n] = a; return true; }
+  const b = all[n];
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    for (const [k, v] of Object.entries(a)) {
+      if (!Object.hasOwn(b, k)) b[k] = v;
+      else if (how === "add" && Array.isArray(v) && Array.isArray(b[k])) b[k] = Array.from({ length: Math.max(v.length, b[k].length) }, (_, i) => typeof v[i] === "number" && typeof b[k][i] === "number" ? +(v[i] + b[k][i]).toFixed(6) : b[k][i] ?? v[i]);
+    }
+  } else if (typeof a === "number" && typeof b === "number") all[n] = Math.max(a, b);
+  else if (typeof a === "boolean" && typeof b === "boolean") all[n] = a || b;
+  return true;
+}
+function renameRigs(pairs, store, acct) {
+  let moved = false;
+  for (const [old, n] of pairs) {
+    for (const [k, how] of [["daily", "add"], ["quarters", "add"], ["minutes", "keep"], ["known", "keep"], ["seenAt", "keep"]]) if (store[k] && moveRig(store[k][acct], old, n, how)) moved = true;
+    if (store.myRig === old) { store.myRig = n; store.myRigChanged = true; }
+  }
+  // Looks are kept by name too: the fan, lights and grid of each rig, and each pool tile's style.
+  if (pairs.length && typeof Theme !== "undefined") { const t = JSON.parse(JSON.stringify(Theme.get())); let c = false; for (const [old, n] of pairs) for (const m of [t.rigs, t.prigs]) if (m && Object.hasOwn(m, old) && !Object.hasOwn(m, n)) { m[n] = m[old]; delete m[old]; c = true; } if (c) Theme.use(t); }
+  if (pairs.length && typeof gridCounts === "object") { let c = false; for (const [old, n] of pairs) if (Object.hasOwn(gridCounts, old) && !Object.hasOwn(gridCounts, n)) { gridCounts[n] = gridCounts[old]; delete gridCounts[old]; c = true; } if (c) { try { localStorage.setItem("gridCounts", JSON.stringify(gridCounts)); } catch { /* not kept */ } } }
+  return moved;
+}
 // ---- Daily log: log[worker][YYYY-MM-DD] = [checks, checks online, sum of estimated daily earnings]
 const MIN_CHECKS = 20; // Enough checks before a finished day is judged.
 function dayKey(ms) { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }

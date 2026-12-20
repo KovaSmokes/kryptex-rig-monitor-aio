@@ -38,7 +38,9 @@ function readComputers(source) {
     // Navigation links can share a shape; real rigs start at the first one followed by a reading.
     const start = mineOnly.findIndex(l => l.at > heading && (heading >= 0 || rowish(l.text.slice(0, 200))));
     const list = mineOnly.slice(start); first = list[0].at;
-    rows = list.map((l, i) => { const stop = Math.min(list[i + 1]?.at ?? html.length, l.end + 60000), raw = html.slice(l.end, stop); return readRow(l.name, plain(raw).slice(0, i + 1 < list.length ? undefined : 400), raw.slice(0, 1500)); });
+    rows = list.map((l, i) => { const stop = Math.min(list[i + 1]?.at ?? html.length, l.end + 60000), raw = html.slice(l.end, stop); const r = readRow(l.name, plain(raw).slice(0, i + 1 < list.length ? undefined : 400), raw.slice(0, 1500)), id = l.href.replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop();
+      // The link's last part stays the same when a computer is renamed, so its history can follow the new name.
+      if (id && id.length < 64) r.id = id; return r; });
   }
   if (rows.length < 2) { // Names that aren't links: take the text just before each reading, below the table heading.
     const head = html.search(/>\s*(Readings|Devices)\s*</i), from = head < 0 ? 0 : head, tok = decode(html.slice(from).replace(/<[^>]*>/g, "\n")).split("\n").map(s => s.trim()).filter(s => s && !/^(?:[·•|–-]|(?:[×x]\s*\d+\s*)+)$/.test(s)), at = [];

@@ -53,13 +53,9 @@ const MineView = (() => {
     parts = null; draw();
   }
   async function moveRig(old, n) {
-    const move = o => { if (o && typeof o === "object" && Object.hasOwn(o, old) && !Object.hasOwn(o, n)) { o[n] = o[old]; delete o[old]; return true; } return false; };
-    const t = JSON.parse(JSON.stringify(Theme.get())); if (move(t.rigs)) Theme.use(t);
-    if (typeof gridCounts === "object" && move(gridCounts)) { try { localStorage.setItem("gridCounts", JSON.stringify(gridCounts)); } catch { /* not kept */ } }
-    const keys = ["known", "daily", "quarters", "minutes", "seenAt"], got = await chrome.storage.local.get([...keys, "myRig"]), out = {};
-    for (const k of keys) { const all = got[k]; if (all && typeof all === "object" && Object.values(all).map(move).some(Boolean)) out[k] = all; }
-    if (got.myRig === old) out.myRig = n;
-    if (Object.keys(out).length) await chrome.storage.local.set(out);
+    // The poller moves the history (daily log, streaks, graphs, looks) to the new name on its next check.
+    const { renamed = [] } = await chrome.storage.local.get("renamed");
+    await chrome.storage.local.set({ renamed: [...(Array.isArray(renamed) ? renamed : []), { acct: accountId(ACCOUNT), old, n, at: Date.now() }].slice(-20), poke: Date.now() });
   }
   async function act(what, ...a) {
     busy = what; note = ""; draw();
