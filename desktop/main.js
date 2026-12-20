@@ -183,6 +183,15 @@ async function drawn() {
   }
   return null;
 }
+// Sync names (Rigs tab): load the Hardware page again now and read every computer's ID and current name.
+async function resync() {
+  if (!poolAt) return { error: "Sign in to Kryptex first." };
+  const loaded = () => new Promise(res => { const t = setTimeout(res, 20000); viewer.webContents.once("did-finish-load", () => { clearTimeout(t); setTimeout(res, 2500); }); });
+  if (reader()) await loaded(); else { const w = loaded(); viewer.loadURL(SITE + HARDWARE).catch(() => {}); await w; }
+  viewerAt = Date.now(); comps.at = 0;
+  const found = await drawn();
+  return found ? { ok: true, computers: comps.list.length } : { error: "Couldn't read the Kryptex Hardware page. Try again." };
+}
 let pending = null;
 const account = () => pending || (pending = readAccount().finally(() => { pending = null; }));
 async function readAccount() {
@@ -266,7 +275,7 @@ app.whenReady().then(() => {
   handle("update-can", () => up.can());
   handle("update-start", v => up.start(v, pct => { if (alive(win)) win.webContents.send("update-progress", pct); }));
   handle("update-restart", v => up.restart(v));
-  handle("load", pick); handle("sign-in", signIn); handle("sign-out", signOut); handle("account", account); handle("live", live);
+  handle("load", pick); handle("sign-in", signIn); handle("sign-out", signOut); handle("account", account); handle("resync", resync); handle("live", live);
   handle("save", save);
   handle("balance", async () => { const p = await page(BALANCE); return p.error ? p : tidy(box.read.parseBalance(p.html)); });
   handle("report", async () => { const p = await page(HARDWARE); return p.error ? p.error : box.read.pageReport(p.html); });

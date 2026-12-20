@@ -327,16 +327,76 @@ function strip(c) {
     return el("i", { class: x.up === null ? "none" : x.ok ? "ok" : x.up >= 40 ? "part" : "miss", style: `--n:${i};--u:${Math.max(8, Math.round(x.up || 0))}%;--a:var(--h${first ? 1 : 2});--b:var(--h${first ? 2 : 3});--p:${Math.round((first ? p : p - 1) * 100)}%`, title: `${new Date(x.day + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" })}: ${word(x)}` });
   }));
 }
+// ---- Sync names (Rigs tab only). Reads Kryptex's list of computers again, moves each renamed rig's history to its
+// new name and drops old names. Renames made in the app (Admin or Mine tab) start it by themselves.
+let nameSync = { busy: false, note: null };
+async function syncNames() {
+  if (!globalThis.desktop || !desktop.resync || nameSync.busy) return;
+  nameSync = { busy: true, note: null }; redrawBoard && redrawBoard(true);
+  const start = Date.now(), r = await desktop.resync().catch(() => ({ error: "Couldn't reach Kryptex. Try again." }));
+  if (!r.error && typeof poll === "function") { await chrome.storage.local.set({ readAt: {} }); await poll(); await poll(); } // the second one starts after any check already running
+  const { renameLog = [], renamed = [] } = await chrome.storage.local.get(["renameLog", "renamed"]);
+  const moved = (Array.isArray(renameLog) ? renameLog : []).filter(x => x.at >= start), wait = (Array.isArray(renamed) ? renamed : []).filter(x => x.acct === accountId(ACCOUNT));
+  const list = l => l.map(x => `${x.old} → ${x.n}`).join(", "), { daily = {} } = await chrome.storage.local.get("daily"), orphans = r.error ? [] : scanHistory(daily[accountId(ACCOUNT)] || {});
+  nameSync = { busy: false, note: r.error ? { ok: false, text: r.error } : wait.length ? { ok: false, text: `Kryptex doesn't list ${wait.length === 1 ? "this new name" : "these new names"} yet: ${list(wait)}. Try again in a minute.` }
+    : { ok: true, text: `Names match Kryptex. Scanned the history of every rig.${moved.length ? ` Moved the history of ${moved.length} renamed rig${moved.length > 1 ? "s" : ""}: ${list(moved)}.` : ""}` }, orphans };
+  if (!sampling) render();
+}
+// Scans every rig's saved history for names that aren't on the Kryptex account any more. For each, it looks for the
+// current computer it most likely became: its running days start when the old name's stop (within 2 days, no overlap
+// apart from the day of the switch) and it earns about the same. Only a single clear match is suggested.
+function scanHistory(log) {
+  if (!accountNow) return [];
+  const days = l => Object.entries(l || {}).filter(([, d]) => Array.isArray(d) && d[1] > 0).map(([k]) => k).sort();
+  const pay = l => { let e = 0, n = 0; for (const d of Object.values(l || {})) if (Array.isArray(d) && d[1] > 0 && d[3]) { e += d[2] / d[3]; n++; } return n ? e / n : null; };
+  const gap = (x, y) => Math.round((new Date(y + "T12:00") - new Date(x + "T12:00")) / 864e5);
+  const names = Object.keys(log), current = names.filter(n => accountNow.has(rigName(n)));
+  return names.filter(n => !accountNow.has(rigName(n)) && !notRig(n) && days(log[n]).length).map(old => {
+    const od = days(log[old]), last = od[od.length - 1], op = pay(log[old]);
+    const fits = current.filter(n => { const nd = days(log[n]); if (!nd.length) return false; const g = gap(last, nd[0]); if (g < 0 || g > 2) return false;
+      if (nd.filter(d => od.includes(d)).length > 1) return false; const np = pay(log[n]); return op === null || np === null || (Math.max(op, np) / Math.max(1e-6, Math.min(op, np)) < 1.6); });
+    return { old, days: od.length, last, guess: fits.length === 1 ? fits[0] : null };
+  }).sort((x, y) => (y.guess ? 1 : 0) - (x.guess ? 1 : 0) || y.last.localeCompare(x.last));
+}
+async function mergeNames(list) {
+  const { renamed = [] } = await chrome.storage.local.get("renamed");
+  await chrome.storage.local.set({ renamed: [...(Array.isArray(renamed) ? renamed : []), ...list.map(([old, n]) => ({ acct: accountId(ACCOUNT), old, n, at: Date.now() }))].slice(-40), readAt: {} });
+  if (typeof poll === "function") { await poll(); await poll(); }
+  const { daily = {} } = await chrome.storage.local.get("daily"); nameSync.orphans = scanHistory(daily[accountId(ACCOUNT)] || {});
+  nameSync.note = { ok: true, text: `Merged ${list.map(([o, n]) => `${o} into ${n}`).join(", ")}. Their history and streaks now count under the new name.` };
+  if (!sampling) render();
+}
+function orphanBox() {
+  const l = nameSync.orphans || []; if (!l.length) return null;
+  const date = d => new Date(d + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" }), picks = new Map();
+  const opts = [...accountNow].length ? (lastRows || []).filter(r => !r.pool).map(r => r.worker).sort((x, y) => x.localeCompare(y)) : [];
+  const sure = l.filter(o => o.guess);
+  return el("div", { class: "orphans" },
+    el("p", {}, `Found ${l.length} old name${l.length > 1 ? "s" : ""} in your history that ${l.length > 1 ? "aren't" : "isn't"} on your Kryptex account. ${sure.length ? "Matches are a best guess from when each one stopped and the new one started; check them before merging." : "Pick which rig each one became, or leave it hidden."}`),
+    l.map(o => { const sel = el("select", { "aria-label": `Rig that ${o.old} became` }, el("option", { value: "" }, "Leave hidden"), opts.map(n => el("option", { value: n, selected: n === o.guess }, n === o.guess ? `${n} (looks like it)` : n))); picks.set(o.old, sel);
+      return el("div", { class: "orow" }, el("span", {}, el("b", {}, o.old), el("span", { class: "muted" }, ` · ${o.days} day${o.days > 1 ? "s" : ""} of history, last running ${date(o.last)}`)), sel,
+        el("button", { type: "button", onclick: () => sel.value && mergeNames([[o.old, sel.value]]) }, "Merge")); }),
+    sure.length > 1 ? el("div", { class: "acts" }, el("button", { type: "button", class: "ago", onclick: () => mergeNames([...picks].filter(([, s]) => s.value).map(([o, s]) => [o, s.value])) }, "Merge all picked")) : null);
+}
+async function nameNotice(a) {
+  if (a.kind !== "account" || !globalThis.desktop || !desktop.resync) return null;
+  if (nameSync.busy) return el("div", { class: "namesync" }, el("span", {}, "Syncing names with Kryptex…"));
+  const { renamed = [] } = await chrome.storage.local.get("renamed"), wait = (Array.isArray(renamed) ? renamed : []).filter(x => x.acct === accountId(a));
+  if (wait.length) return el("div", { class: "namesync warn" }, el("span", {}, `${wait.length} name${wait.length > 1 ? "s don't" : " doesn't"} match Kryptex yet: ${wait.map(x => `${x.old} is now ${x.n}`).join(", ")}.`), el("button", { type: "button", class: "ago", onclick: () => syncNames() }, "⟳ Sync names"));
+  const note = nameSync.note ? el("div", { class: "namesync " + (nameSync.note.ok ? "ok" : "warn") }, el("span", {}, (nameSync.note.ok ? "✓ " : "") + nameSync.note.text)) : null, box = orphanBox();
+  return note || box ? el("div", {}, note, box) : null;
+}
 async function drawBoard(body, a, rows) {
   const log = a.kind === "sample" ? sampleLog() : (await chrome.storage.local.get("daily")).daily?.[accountId(a)] || {};
   board = consistency(log, S.streakPercent, Theme.get().streak.days).filter(c => !notRig(c.worker) && (a.kind !== "account" || !accountNow || accountNow.has(rigName(c.worker)))); earns = rows.some(r => r.daily !== null);
+  const notice = await nameNotice(a);
   if (!body.isConnected) return;
-  if (!board.length) return body.replaceChildren(el("p", { class: "muted" }, "Streaks start with the first check, which is running now."));
+  if (!board.length) return body.replaceChildren(...[notice, el("p", { class: "muted" }, "Streaks start with the first check, which is running now.")].filter(Boolean));
   const money = earns && S.showEarnings, key = { streak: c => c.streak, uptime: c => c.uptime || 0, pay: c => c.perDay }[rank === "pay" && !money ? "streak" : rank];
   const list = [...board].sort((x, y) => key(y) - key(x) || (y.uptime || 0) - (x.uptime || 0) || x.worker.localeCompare(y.worker)), now = new Map();
   rows.forEach(r => { if (isOnline(r, S.offlineMinutes)) now.set(r.worker, (now.get(r.worker) || 0) + (r.daily || 0)); });
   const me = S.myRig.trim().toLowerCase();
-  body.replaceChildren(el("div", { class: "scroll" }, el("table", { class: "board" },
+  body.replaceChildren(...[notice].filter(Boolean), el("div", { class: "scroll" }, el("table", { class: "board" },
     el("thead", {}, el("tr", {}, [["Rig"], ["Streak"], ["Best", "num"], [`Last ${Theme.get().streak.days} days`], ["Running", "num"], money && ["Average per day", "num"], money && ["Now, per day", "num"]].filter(Boolean).map(h => el("th", { class: h[1] }, h[0])))),
     el("tbody", {}, list.map(c => el("tr", { class: me && c.worker.toLowerCase() === me ? "me" : null },
       el("td", {}, rows.some(r => r.worker === c.worker) ? el("button", { class: "bare link", title: c.worker, onclick: () => openRig(rows.find(r => r.worker === c.worker), a) }, c.worker) : el("span", { class: "link", title: c.worker }, c.worker)),
@@ -433,8 +493,9 @@ function render() {
 
   // Consistency: always shows everyone, even when the rest is narrowed to one rig.
   const by = el("select", { "aria-label": "Rank by" }, [["streak", "Longest streak"], ["uptime", "Most time running"], S.showEarnings && site ? ["pay", "Highest earnings"] : null].filter(Boolean).map(([v, t]) => el("option", { value: v, selected: v === rank }, t)));
-  const cb = put("Consistency", { wide: true, part: "streaks", tools: by }); let all = [];
-  redrawBoard = () => { if (my === seq && all.length && !cb.contains(document.activeElement)) drawBoard(cb, a, all); };
+  const sync = a.kind === "account" && globalThis.desktop && desktop.resync ? el("button", { type: "button", class: "syncbtn", disabled: nameSync.busy, title: "Check the rig names against your Kryptex account and move renamed rigs' history", onclick: () => syncNames() }, nameSync.busy ? "Syncing…" : "⟳ Sync names") : null;
+  const cb = put("Consistency", { wide: true, part: "streaks", tools: sync ? el("span", { class: "tools2" }, sync, by) : by }); let all = [];
+  redrawBoard = force => { if (sync) { sync.disabled = nameSync.busy; sync.textContent = nameSync.busy ? "Syncing…" : "⟳ Sync names"; } if (my === seq && all.length && (force || !cb.contains(document.activeElement))) drawBoard(cb, a, all); };
   by.onchange = () => { rank = by.value; drawBoard(cb, a, all); };
 
 

@@ -55,7 +55,8 @@ const MineView = (() => {
   async function moveRig(old, n) {
     // The poller moves the history (daily log, streaks, graphs, looks) to the new name on its next check.
     const { renamed = [] } = await chrome.storage.local.get("renamed");
-    await chrome.storage.local.set({ renamed: [...(Array.isArray(renamed) ? renamed : []), { acct: accountId(ACCOUNT), old, n, at: Date.now() }].slice(-20), poke: Date.now() });
+    await chrome.storage.local.set({ renamed: [...(Array.isArray(renamed) ? renamed : []), { acct: accountId(ACCOUNT), old, n, at: Date.now() }].slice(-20) });
+    if (typeof syncNames === "function") syncNames(); else chrome.storage.local.set({ poke: Date.now() });
   }
   async function act(what, ...a) {
     busy = what; note = ""; draw();

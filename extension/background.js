@@ -33,7 +33,7 @@ async function run() {
     for (const q of Object.values(quarters[me] || {})) for (const k of Object.keys(q)) if (!q[k][1] || (q[k][4] === 0 && q[k][5])) delete q[k];
     delete known[me];
   }
-  const { seenAt = {}, rigIds = {}, myRig = "" } = await chrome.storage.local.get(["seenAt", "rigIds", "myRig"]), store = { daily, quarters, minutes, known, seenAt, myRig }, doneRenames = [];
+  const { seenAt = {}, rigIds = {}, myRig = "" } = await chrome.storage.local.get(["seenAt", "rigIds", "myRig"]), store = { daily, quarters, minutes, known, seenAt, myRig }, doneRenames = [], movedNow = [];
   let { renamed = [] } = await chrome.storage.local.get("renamed"); if (!Array.isArray(renamed)) renamed = [];
   const next = {};
   let on = 0, off = 0, failed = 0, shared = null;
@@ -54,7 +54,7 @@ async function run() {
       // A rename the app made counts once Kryptex lists the new name; until then it waits (for a day at most).
       for (const x of renamed) if (x && x.acct === id && typeof x.old === "string" && typeof x.n === "string" && x.old !== x.n && data.rows.some(w => same(w.worker, x.n)) && !names.has(x.old)) { x.n = (data.rows.find(w => same(w.worker, x.n)) || x).worker; if (!pairs.some(p => p[0] === x.old)) pairs.push([x.old, x.n]); doneRenames.push(x); }
       if (pairs.length) {
-        renameRigs(pairs, store, id);
+        renameRigs(pairs, store, id); for (const [old, n] of pairs) movedNow.push({ old, n, at: Date.now() });
         // The old name's leftover row (kept for stopped PCs) goes; the rig shows once, under its new name, with its history.
         data = { ...data, rows: data.rows.filter(w => w.id || !pairs.some(p => p[0] === w.worker)) };
         for (const [old, n] of pairs) for (const r of [before]) if (Object.hasOwn(r, old)) { if (!Object.hasOwn(r, n)) r[n] = r[old]; delete r[old]; }
@@ -90,6 +90,7 @@ async function run() {
   }
   const out = { known: next, history, daily, quarters, since, minutes, readAt, repaired: true, seenAt, rigIds };
   if (store.myRigChanged) out.myRig = store.myRig;
+  if (movedNow.length) { const { renameLog = [] } = await chrome.storage.local.get("renameLog"); out.renameLog = [...(Array.isArray(renameLog) ? renameLog : []), ...movedNow].slice(-30); }
   if (doneRenames.length) { const { renamed: now = [] } = await chrome.storage.local.get("renamed"); out.renamed = (Array.isArray(now) ? now : []).filter(x => !doneRenames.some(d => d.at === x.at && d.old === x.old)).filter(x => Date.now() - (x.at || 0) < 864e5); }
   await chrome.storage.local.set(out);
   // Windows app, Share to phones: pass the fresh reading on (sharing.js decides whether to send it).
