@@ -73,4 +73,5 @@ jobs:
           VERSION: ${{ steps.v.outputs.version }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         # Quiet releases (<!-- silent --> in RELEASE_NOTES.md) aren't announced.
-        run: grep -q '<!-- silent -->' RELEASE_NOTES.md && echo "Quiet release: not announced" || node .github/discord.mjs "v$VERSION"
+        run: |
+          if grep -q '<!-- silent -->' RELEASE_NOTES.md; then echo "Quiet release, not announced"; else node .github/discord.mjs "v$VERSION"; fi
