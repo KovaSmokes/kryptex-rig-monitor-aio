@@ -22,7 +22,8 @@
    "preload.js",
    "kryptex.js",
    "share.js",
-   "ui/**"
+   "ui/**",
+   "NOTICE.txt"
   ],
   "electronLanguages": [
    "en-US"
@@ -46,7 +47,8 @@
    "enableNodeOptionsEnvironmentVariable": false,
    "enableNodeCliInspectArguments": false,
    "enableCookieEncryption": true
-  }
+  },
+  "asar": true
  },
  "dependencies": {
   "qrcode": "^1.5.4"

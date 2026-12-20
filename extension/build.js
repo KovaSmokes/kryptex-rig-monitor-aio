@@ -1,3 +1,2 @@
 "use strict";
-// Filled in when GitHub builds a release. Empty here, so a local copy doesn't look for updates.
-globalThis.RIG_BUILD = { version: "", repo: "" };
+globalThis.RIG_BUILD = { version: "2.19.1", repo: "KovaSmokes/kryptex-rig-monitor-aio", share: "https://rig-stats.kryptex-rigs.workers.dev" };
