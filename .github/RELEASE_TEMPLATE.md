@@ -20,4 +20,6 @@ One plain sentence that says what this release does.
 
 <!-- How releases are written: copy this into RELEASE_NOTES.md for each new version.
      Title is always "Rig Stats vX.Y.Z", nothing after it. Keep only the Added / Changed / Fixed sections that apply.
-     No bold lead-ins, no slogans, short bullets. -->
+     No bold lead-ins, no slogans, short bullets.
+     Always list every bug fix in the release under ### Fixed, one line each, including small ones; the Discord
+     announcement is made from these notes, so it shows them too. -->
