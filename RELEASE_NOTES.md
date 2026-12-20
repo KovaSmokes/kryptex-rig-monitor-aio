@@ -1,19 +1,9 @@
-# Rig Stats v2.20.0
-Adds Chroma-style lighting effects to the streak bar, in the colors you choose.
+# Rig Stats v2.20.1
+Shows which version you're on, with a button to check for updates.
 
 ### Added
-- 16 lighting effects for the streak bar in Studio, such as Wave, Starlight, Ripple, Comet, Fire and Audio meter.
-- An Effect dropdown, sorted into Rainbow, Pulse, Sparkle and Motion, that plays each effect next to its name.
-- Effect colors: the full rainbow, your rig light colors, or three colors of your own, with six ready-made sets.
-- An Effect speed slider.
-
-### Changed
-- The Effect dropdown replaces the Moving colors option. If Moving colors was on, you start on Wave.
-- With Glow on kept days turned on, partly kept days glow too.
-- Security and stability improvements.
-
-### Fixed
-- The Grid rig style no longer spins when Lighting is set to Chase. The light now runs through the squares and the grid stays still.
+- The version number next to Rig Stats at the top of the app.
+- A version line at the bottom of Settings, with a Check for updates button and a What's new link to the release notes.
 
 ### Download
 | Platform | File |
