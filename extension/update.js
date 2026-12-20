@@ -9,6 +9,19 @@
   const bar = document.getElementById("update"), up = globalThis.desktop?.update, notes = `https://github.com/${repo}/releases/latest`;
   const link = text => el("a", { href: notes, target: "_blank", rel: "noreferrer" }, text);
   let busy = false;
+  // The version, next to the title and in Settings, with a button to check now.
+  const $ = id => document.getElementById(id), state = (text, cls = "") => { $("verstate").textContent = text; $("verstate").className = cls; };
+  $("ver").textContent = "v" + version; $("ver").title = `Rig Stats version ${version}`; $("ver").hidden = false;
+  $("vername").textContent = `Rig Stats ${version}`; $("vernotes").href = notes; $("verrow").hidden = false;
+  $("vercheck").onclick = async () => {
+    if (busy) return;
+    $("vercheck").disabled = true; state("Checking…", "muted");
+    const r = await check(true); $("vercheck").disabled = false;
+    if (r === "latest") state("✓ Up to date", "good");
+    else if (r === "quiet") state("✓ An update is ready. It's used the next time you open Rig Stats.", "good");
+    else if (r) state(`Version ${r} is out`, "gold");
+    else state("Couldn't check right now. Try again later.", "err");
+  };
   // Just updated: say so once.
   if (up?.updated === version) { bar.replaceChildren(el("span", { class: "upok", "aria-hidden": "true" }, "✓"), el("span", {}, `Updated to version ${version}. The old version was removed.`), link("What's new"), el("button", { class: "bare", type: "button", "aria-label": "Close", onclick: () => { bar.hidden = true; } }, "✕")); bar.hidden = false; }
   function offer(tag, can) {
@@ -25,24 +38,29 @@
     bar.replaceChildren(el("span", {}, `Version ${tag} is ready. Rig Stats will close and reopen in a moment.`));
     setTimeout(async () => { const x = await up.restart(tag).catch(() => ({ error: "Couldn't restart" })); if (x?.error) { busy = false; bar.replaceChildren(el("span", { class: "err" }, x.error + "."), link("Get it from GitHub")); } }, 1500);
   }
-  async function check() {
-    if (busy) return;
+  // Gives "latest", "quiet" (a quiet update is in place), the new version's number, or nothing when it couldn't check.
+  async function check(manual) {
+    if (busy) return manual ? null : undefined;
     try {
-      const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { credentials: "omit" }); if (!r.ok) return;
-      const rel = await r.json(), tag = String(rel.tag_name || "").replace(/^v/, ""); if (!/^\d+\.\d+\.\d+$/.test(tag) || !newer(parts(tag), parts(version))) return;
+      const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { credentials: "omit", cache: manual ? "no-store" : "default" }); if (!r.ok) return null;
+      const rel = await r.json(), tag = String(rel.tag_name || "").replace(/^v/, ""); if (!/^\d+\.\d+\.\d+$/.test(tag)) return null; if (!newer(parts(tag), parts(version))) { if (manual) state("✓ Up to date", "good"); return "latest"; }
       const can = up ? await up.can().catch(() => false) : false;
       // A quiet release (marked in its notes) is put in place in the background, with no notice: the next time
       // Rig Stats opens, it's the new version. Where the app can't update itself, it's left alone.
-      if (String(rel.body || "").includes("<!-- silent -->")) return quiet(tag, can);
-      offer(tag, can); bar.hidden = false;
-      tell(tag, can);
-    } catch { /* offline: try again later */ }
+      if (String(rel.body || "").includes("<!-- silent -->")) { if (await quiet(tag, can)) return "quiet"; if (!manual) return null; }
+      offer(tag, can); bar.hidden = false; state(`Version ${tag} is out`, "gold");
+      if (!manual) tell(tag, can);
+      return tag;
+    } catch { return null; /* offline: try again later */ }
   }
   async function quiet(tag, can) {
     let done = ""; try { done = localStorage.getItem("rigStatsQuiet") || ""; } catch { /* not kept */ }
-    if (!can || done === tag) return;
+    if (done === tag) return true;
+    if (!can) return false;
     busy = true; const r = await up.start(tag).catch(() => null); busy = false;
-    if (r?.ok) try { localStorage.setItem("rigStatsQuiet", tag); } catch { /* not kept */ }
+    if (!r?.ok) return false;
+    try { localStorage.setItem("rigStatsQuiet", tag); } catch { /* not kept */ }
+    return true;
   }
   // A Windows notification, once per new version, so it's seen even when Rig Stats is minimized. Clicking it
   // opens Rig Stats and starts the update (in the Windows app) or opens the release page.

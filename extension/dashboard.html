@@ -2,7 +2,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src https://api.github.com https://pool.kryptex.com https://www.kryptex.com https://api.binance.com https://api.kraken.com https://api.gateio.ws; object-src 'none'">
 <title>Rig Stats</title><link rel="stylesheet" href="style.css">
 <body><div class="wrap">
-<header><h1 id="team"></h1><div id="tabs" class="seg" role="group" aria-label="Section"><button type="button" value="rigs" aria-pressed="true">Rigs</button><button type="button" value="graphs" aria-pressed="false">Graphs</button><button type="button" value="market" aria-pressed="false">Market</button><button type="button" value="studio" aria-pressed="false">Studio</button><button type="button" value="mine" aria-pressed="false">Mine</button></div><span id="updated" class="muted" role="status"></span>
+<header><h1 id="team"></h1><span id="ver" class="ver" hidden></span><div id="tabs" class="seg" role="group" aria-label="Section"><button type="button" value="rigs" aria-pressed="true">Rigs</button><button type="button" value="graphs" aria-pressed="false">Graphs</button><button type="button" value="market" aria-pressed="false">Market</button><button type="button" value="studio" aria-pressed="false">Studio</button><button type="button" value="mine" aria-pressed="false">Mine</button></div><span id="updated" class="muted" role="status"></span>
 <select id="account" aria-label="Account"></select><button id="refresh">Refresh</button><button id="tv">Wall display</button><button id="panel" title="For tall case touch screens like the HYTE Y70 Touch. Move this window onto that screen first.">Y70 display</button><button id="toggle" aria-expanded="false" aria-controls="settings">Settings</button></header>
 <div id="update" class="bar" role="status" hidden></div>
 <div id="sample" hidden><span>These are sample rigs, not yours.</span><button id="unsample">Show my rigs</button></div>
@@ -15,6 +15,7 @@
  <div class="row"><label>Only show my rig (exact worker name)<input id="myrig" placeholder="All rigs"></label>
  <label>Offline after (minutes)<input id="offmin" type="number" min="5" max="1440"></label>
  <label class="check"><input id="alerts" type="checkbox">Notify me when a rig goes offline</label><label class="check"><input id="coinpops" type="checkbox">Coins pop out as rigs earn</label><button id="shareopen" type="button" hidden>Share to phones</button><button id="signout" hidden>Sign out of Kryptex</button></div>
+ <div id="verrow" class="verrow" hidden><b id="vername"></b><span id="verstate" role="status"></span><button id="vercheck" type="button">Check for updates</button><a id="vernotes" target="_blank" rel="noreferrer">What's new</a></div>
 </section>
 <div id="rigsview"><section id="hero"><p id="state" role="status">Checking your rigs</p><div id="act"></div><div id="figures" class="figures"></div><div id="wall"></div>
 <div class="keyrow"><p id="key" class="muted" hidden>Pick a rig for details.</p><span class="switches"><button id="soundsw" class="coinsw" type="button" role="switch" aria-checked="true" hidden><span class="knob"></span>Sounds</button><button id="coinsw" class="coinsw" type="button" role="switch" aria-checked="true" hidden><span class="knob"></span>Coin pops</button></span></div>

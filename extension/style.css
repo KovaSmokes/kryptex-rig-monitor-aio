@@ -411,3 +411,7 @@ body.tv .poolsec .sub{display:none}
 .fxpre button{display:flex;align-items:center;gap:8px;background:var(--well);border:1px solid var(--line);border-radius:99px;padding:5px 12px 5px 8px;color:inherit;font:inherit;font-size:.92em;cursor:pointer}
 .fxpre button[aria-pressed=true]{border-color:var(--gold)}
 .fxpre .dots{display:flex}.fxpre .dots i{width:12px;height:12px;border-radius:50%;margin-right:-3px;border:1.5px solid var(--well)}
+.ver{font-size:13px;font-weight:500;opacity:.55;letter-spacing:.02em;margin-left:-2px}
+.verrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.verrow .good{color:var(--good)}.verrow .gold{color:var(--accent-text)}.verrow .muted{opacity:.7}
+.verrow a{color:var(--accent-text)}
