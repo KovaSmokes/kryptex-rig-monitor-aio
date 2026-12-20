@@ -141,14 +141,22 @@ const plusPool = (pool, extra) => {
   return [...pool.map(r => { const x = by.get(r.worker); return x ? { ...r, ...x, daily: r.daily ?? x.daily, monthly: r.monthly ?? x.monthly } : r; }), ...extra.filter(r => !names.has(r.worker))];
 };
 let lastPool = [];
+// The rigs on the account right now (names, any capitals), once the dashboard's list is known; null until then.
+let accountNow = null;
+const rigName = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
 async function finish(pcs, pool, daily) {
   // Everything not listed as a Kryptex app PC mines straight to the pool: from the Hardware page's pool list or the pool's own worker list.
   pool = pool.map(r => ({ ...r, pool: true }));
   lastPool = pool;
   if (pcs.meta.sign && pcs.meta.sign !== fmt.sign) { fmt.sign = pcs.meta.sign; await chrome.storage.local.set({ sign: fmt.sign }); }
   const pcNames = new Set(pcs.rows.map(r => r.worker)), rows = [...pcs.rows, ...pool.filter(r => !pcNames.has(r.worker))], names = new Set(rows.map(r => r.worker)), week = new Set(lastDays(7));
-  // Kryptex can leave stopped PCs out of its list. Keep showing the ones seen running in the last week.
-  if (pcs.rows.length) for (const [n, l] of Object.entries(daily[accountId(ACCOUNT)] || {})) if (!names.has(n) && Object.keys(l).some(k => week.has(k) && l[k][1] > 0)) rows.push(normalize({ name: n, is_online: false }));
+  // When the dashboard's own list of computers is known, it decides which rigs exist: every computer on the account
+  // (offline ones too) plus rigs mining straight to the pool. Old names and removed computers drop out.
+  const listed = Array.isArray(pcs.meta.computers) && pcs.meta.computers.length ? new Set(pcs.meta.computers.map(rigName)) : null;
+  if (listed) { for (const n of pcs.meta.computers) if (![...names].some(x => rigName(x) === rigName(n))) { rows.push(normalize({ name: n, is_online: false })); names.add(n); } }
+  // Otherwise: Kryptex can leave stopped PCs out of its list. Keep showing the ones seen running in the last week.
+  else if (pcs.rows.length) for (const [n, l] of Object.entries(daily[accountId(ACCOUNT)] || {})) if (!names.has(n) && Object.keys(l).some(k => week.has(k) && l[k][1] > 0)) rows.push(normalize({ name: n, is_online: false }));
+  accountNow = listed ? new Set(rows.map(r => rigName(r.worker))) : null;
   return { count: rows.length, rows, meta: pcs.rows.length ? pcs.meta : null };
 }
 const ACCOUNT = { kind: "account", coin: "account", address: "me", name: "My Kryptex account" };

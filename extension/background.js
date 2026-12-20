@@ -45,10 +45,14 @@ async function run() {
     if (!data.rows.length) { if (Object.keys(before).length) failed++; next[id] = before; continue; }
     if (a.kind === "account") {
       // Renamed computers: same link ID, new name. Also the renames this app made itself (Mine tab, Admin tab).
+      const same = (a, b) => String(a).toLowerCase().replace(/\s+/g, " ").trim() === String(b).toLowerCase().replace(/\s+/g, " ").trim();
+      // A name Kryptex now lists in different capitals ("Sully 5080" → "sully 5080") is the same rig.
+      const onList = n => Array.isArray(data.meta && data.meta.computers) && data.meta.computers.some(c => same(c, n));
+      for (const w of data.rows) if (w.flag || w.id || onList(w.worker)) { const old = Object.keys((daily[id] || {})).find(n => n !== w.worker && same(n, w.worker)); if (old && !data.rows.some(x => x.worker === old && (x.flag || x.id || onList(x.worker)))) renamed.push({ acct: id, old, n: w.worker, at: Date.now(), auto: true }); }
       const ids = rigIds[id] && typeof rigIds[id] === "object" ? rigIds[id] : (rigIds[id] = {}), pairs = [], names = new Set(data.rows.filter(w => w.id || w.flag).map(w => w.worker));
       for (const w of data.rows) if (w.id) { const was = ids[w.id] || w.from; if (was && was !== w.worker && !names.has(was) && !pairs.some(p => p[0] === was)) pairs.push([was, w.worker]); ids[w.id] = w.worker; }
       // A rename the app made counts once Kryptex lists the new name; until then it waits (for a day at most).
-      for (const x of renamed) if (x && x.acct === id && typeof x.old === "string" && typeof x.n === "string" && x.old !== x.n && data.rows.some(w => w.worker === x.n) && !names.has(x.old)) { if (!pairs.some(p => p[0] === x.old)) pairs.push([x.old, x.n]); doneRenames.push(x); }
+      for (const x of renamed) if (x && x.acct === id && typeof x.old === "string" && typeof x.n === "string" && x.old !== x.n && data.rows.some(w => same(w.worker, x.n)) && !names.has(x.old)) { x.n = (data.rows.find(w => same(w.worker, x.n)) || x).worker; if (!pairs.some(p => p[0] === x.old)) pairs.push([x.old, x.n]); doneRenames.push(x); }
       if (pairs.length) {
         renameRigs(pairs, store, id);
         // The old name's leftover row (kept for stopped PCs) goes; the rig shows once, under its new name, with its history.
@@ -69,7 +73,9 @@ async function run() {
     const h = history[id] || [], lastT = h.length ? h[h.length - 1][0] : 0;
     if (Date.now() - (readAt[id] || 0) > 45000) {
       readAt[id] = Date.now();
-      daily[id] = logReading(daily[id] || {}, data.rows, s.offlineMinutes, data.rows.length >= data.count, quarters[id] = quarters[id] || {}, minutes[id] = minutes[id] || {});
+      // With the account's own list known, names no longer on it aren't logged as "stopped" every check (that kept them alive).
+      const syncOk = a.kind === "account" && Array.isArray(data.meta && data.meta.computers) && data.meta.computers.length;
+      daily[id] = logReading(daily[id] || {}, data.rows, s.offlineMinutes, !syncOk && data.rows.length >= data.count, quarters[id] = quarters[id] || {}, minutes[id] = minutes[id] || {});
       since[id] = since[id] || h[0]?.[0] || Date.now();
       if (Date.now() - lastT > 4 * 60000) h.push([Date.now(), data.rows.some(w => w.daily !== null) ? live.reduce((t, w) => t + (w.daily || 0), 0) : null, coins.size < 2 ? live.reduce((t, w) => t + (w.hashrate || 0), 0) : null]);
     }

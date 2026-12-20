@@ -329,7 +329,7 @@ function strip(c) {
 }
 async function drawBoard(body, a, rows) {
   const log = a.kind === "sample" ? sampleLog() : (await chrome.storage.local.get("daily")).daily?.[accountId(a)] || {};
-  board = consistency(log, S.streakPercent, Theme.get().streak.days).filter(c => !notRig(c.worker)); earns = rows.some(r => r.daily !== null);
+  board = consistency(log, S.streakPercent, Theme.get().streak.days).filter(c => !notRig(c.worker) && (a.kind !== "account" || !accountNow || accountNow.has(rigName(c.worker)))); earns = rows.some(r => r.daily !== null);
   if (!body.isConnected) return;
   if (!board.length) return body.replaceChildren(el("p", { class: "muted" }, "Streaks start with the first check, which is running now."));
   const money = earns && S.showEarnings, key = { streak: c => c.streak, uptime: c => c.uptime || 0, pay: c => c.perDay }[rank === "pay" && !money ? "streak" : rank];

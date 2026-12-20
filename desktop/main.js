@@ -155,6 +155,7 @@ async function peek() {
   if (!found || !box.read.trusted(found)) return null;
   await attachIds(found.rows);
   const key = JSON.stringify([found.rows.map(x => [x.worker, x.temp, x.watts, x.daily]), found.meta]), now = Date.now();
+  if (comps.list.length) found.meta.computers = comps.list.map(c => c.live || c.ui);
   seen = { data: tidy({ rows: found.rows, meta: found.meta }), key, changed: key === seen.key ? seen.changed : now, read: now }; return found;
 }
 const landed = () => { try { return new URL(viewer.webContents.getURL()).pathname; } catch { return ""; } };
@@ -192,6 +193,7 @@ async function readAccount() {
   if (!box.read.trusted(found)) found = await drawn() || { rows: [], meta: found.meta };
   else if (alive(viewer)) await attachIds(found.rows);
   poolAt = Date.now();
+  if (alive(viewer) && comps.list.length) found.meta.computers = comps.list.map(c => c.live || c.ui);
   return tidy({ rows: found.rows, meta: found.meta, pool });
 }
 
@@ -276,7 +278,7 @@ app.whenReady().then(() => {
   handle("share-push", d => sharing.push(d));
   // The Mine tab: start, pause and switch devices in the Kryptex app on this PC (see kryptex.js). The page can only name a listed device.
   handle("kx-state", () => kryptex.state()); handle("kx-start", () => kryptex.start()); handle("kx-stop", () => kryptex.stop()); handle("kx-show", () => kryptex.show());
-  handle("kx-device", (id, on) => kryptex.setDevice(id, on)); handle("kx-rename", name => kryptex.rename(name));
+  handle("kx-device", (id, on) => kryptex.setDevice(id, on)); handle("kx-rename", async name => { const r = await kryptex.rename(name); if (r && !r.error) { viewerAt = 0; comps.at = 0; } return r; }); // reload the hidden page so the new name shows now
   // Public pool data only. It goes through a separate session that has no Kryptex sign-in.
   handle("get", async u => {
     const url = new URL(u), minutes = MINUTES.some(([o, p]) => url.origin === o && url.pathname === p);
