@@ -142,7 +142,7 @@ const plusPool = (pool, extra) => {
 };
 let lastPool = [];
 // The rigs on the account right now (names, any capitals), once the dashboard's list is known; null until then.
-let accountNow = null;
+let accountNow = null, accountList = [];
 const rigName = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
 async function finish(pcs, pool, daily) {
   // Everything not listed as a Kryptex app PC mines straight to the pool: from the Hardware page's pool list or the pool's own worker list.
@@ -156,7 +156,7 @@ async function finish(pcs, pool, daily) {
   if (listed) { for (const n of pcs.meta.computers) if (![...names].some(x => rigName(x) === rigName(n))) { rows.push(normalize({ name: n, is_online: false })); names.add(n); } }
   // Otherwise: Kryptex can leave stopped PCs out of its list. Keep showing the ones seen running in the last week.
   else if (pcs.rows.length) for (const [n, l] of Object.entries(daily[accountId(ACCOUNT)] || {})) if (!names.has(n) && Object.keys(l).some(k => week.has(k) && l[k][1] > 0)) rows.push(normalize({ name: n, is_online: false }));
-  accountNow = listed ? new Set(rows.map(r => rigName(r.worker))) : null;
+  accountNow = listed ? new Set(rows.map(r => rigName(r.worker))) : null; accountList = listed ? rows.filter(r => !r.pool).map(r => r.worker) : [];
   return { count: rows.length, rows, meta: pcs.rows.length ? pcs.meta : null };
 }
 const ACCOUNT = { kind: "account", coin: "account", address: "me", name: "My Kryptex account" };
@@ -324,7 +324,10 @@ function mine(rows, myRig) {
 // the new one: the daily log (earnings, uptime, streaks), the last day and hour of readings, online and last-seen times,
 // its own looks, and the My rig setting. If both names already have readings, they're added together.
 function moveRig(all, old, n, how) {
-  if (!all || typeof all !== "object" || !Object.hasOwn(all, old) || old === n) return false;
+  if (!all || typeof all !== "object") return false;
+  // The history may be kept under the old name in other capitals ("Sully 5080" / "sully 5080").
+  if (!Object.hasOwn(all, old)) { const k = Object.keys(all).find(x => x !== n && rigName(x) === rigName(old)); if (!k) return false; old = k; }
+  if (old === n) return false;
   const a = all[old]; delete all[old];
   if (!Object.hasOwn(all, n) || all[n] === undefined || all[n] === null) { all[n] = a; return true; }
   const b = all[n];

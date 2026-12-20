@@ -50,7 +50,9 @@ async function run() {
       const onList = n => Array.isArray(data.meta && data.meta.computers) && data.meta.computers.some(c => same(c, n));
       for (const w of data.rows) if (w.flag || w.id || onList(w.worker)) { const old = Object.keys((daily[id] || {})).find(n => n !== w.worker && same(n, w.worker)); if (old && !data.rows.some(x => x.worker === old && (x.flag || x.id || onList(x.worker)))) renamed.push({ acct: id, old, n: w.worker, at: Date.now(), auto: true }); }
       const ids = rigIds[id] && typeof rigIds[id] === "object" ? rigIds[id] : (rigIds[id] = {}), pairs = [], names = new Set(data.rows.filter(w => w.id || w.flag).map(w => w.worker));
-      for (const w of data.rows) if (w.id) { const was = ids[w.id] || w.from; if (was && was !== w.worker && !names.has(was) && !pairs.some(p => p[0] === was)) pairs.push([was, w.worker]); ids[w.id] = w.worker; }
+      // An ID only counts when it belongs to one row (a page that gives every row the same link can't move history).
+      const idCount = new Map(); for (const w of data.rows) if (w.id) idCount.set(w.id, (idCount.get(w.id) || 0) + 1);
+      for (const w of data.rows) if (w.id && idCount.get(w.id) === 1) { const was = ids[w.id] || w.from; if (was && was !== w.worker && !names.has(was) && !pairs.some(p => p[0] === was)) pairs.push([was, w.worker]); ids[w.id] = w.worker; }
       // A rename the app made counts once Kryptex lists the new name; until then it waits (for a day at most).
       for (const x of renamed) if (x && x.acct === id && typeof x.old === "string" && typeof x.n === "string" && x.old !== x.n && data.rows.some(w => same(w.worker, x.n)) && !names.has(x.old)) { x.n = (data.rows.find(w => same(w.worker, x.n)) || x).worker; if (!pairs.some(p => p[0] === x.old)) pairs.push([x.old, x.n]); doneRenames.push(x); }
       if (pairs.length) {
@@ -66,6 +68,8 @@ async function run() {
     for (const w of data.rows) now[w.worker] = now[w.worker] || isOnline(w, s.offlineMinutes);
     // A worker that was online and vanished from a complete list has dropped off.
     if (data.rows.length >= data.count) for (const n in before) if (before[n] && !(n in now)) now[n] = false;
+    // With the account's own list known, names that aren't on it any more are forgotten here too.
+    if (a.kind === "account" && data.meta && Array.isArray(data.meta.computers) && data.meta.computers.length) for (const n of Object.keys(now)) if (!data.rows.some(w => w.worker === n)) delete now[n];
     next[id] = now;
     for (const n in now) if (now[n]) (seenAt[id] = seenAt[id] || {})[n] = Date.now();
     // Kryptex has no history for account rigs, so keep a week of readings here.
@@ -91,7 +95,10 @@ async function run() {
   const out = { known: next, history, daily, quarters, since, minutes, readAt, repaired: true, seenAt, rigIds };
   if (store.myRigChanged) out.myRig = store.myRig;
   if (movedNow.length) { const { renameLog = [] } = await chrome.storage.local.get("renameLog"); out.renameLog = [...(Array.isArray(renameLog) ? renameLog : []), ...movedNow].slice(-30); }
-  if (doneRenames.length) { const { renamed: now = [] } = await chrome.storage.local.get("renamed"); out.renamed = (Array.isArray(now) ? now : []).filter(x => !doneRenames.some(d => d.at === x.at && d.old === x.old)).filter(x => Date.now() - (x.at || 0) < 864e5); }
+  // Renames waiting for Kryptex: done ones go, and any still waiting after an hour are dropped (Kryptex didn't take them).
+  { const { renamed: now = [] } = await chrome.storage.local.get("renamed"), all = Array.isArray(now) ? now : [];
+    const keep = all.filter(x => x && !doneRenames.some(d => d.at === x.at && d.old === x.old) && Date.now() - (x.at || 0) < 3600000);
+    if (keep.length !== all.length) out.renamed = keep; }
   await chrome.storage.local.set(out);
   // Windows app, Share to phones: pass the fresh reading on (sharing.js decides whether to send it).
   if (shared && typeof Sharing !== "undefined") Sharing.rigs(shared).catch(() => {});

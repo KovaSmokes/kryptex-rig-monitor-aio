@@ -61,23 +61,27 @@ function readRendered(source) {
 // rigs exist and what they're called; the drawn list adds temperatures, power and hashrates when it's there.
 function readDataset(source) {
   const m = source.match(/<script[^>]*id=["']computerDataset["'][^>]*>([\s\S]*?)<\/script>/i); if (!m) return null;
-  let list; try { list = JSON.parse(decode(m[1].trim())); } catch { return null; }
+  let list; try { list = JSON.parse(m[1].trim()); } catch { return null; }
   if (!Array.isArray(list)) return null;
+  const used = new Map();
   return list.filter(c => c && typeof c === "object" && String(c.ui_name || c.name || "").trim()).slice(0, 500).map(c => {
     const id = [c.hashid, c.id].find(x => x != null && String(x).length < 64);
-    return Object.assign(normalize({ name: String(c.ui_name || c.name).trim().slice(0, 80), is_online: c.is_online === true, profit_daily: c.profit_daily, profit_monthly: c.profit_monthly }), { id: id == null ? undefined : "c" + id, online: c.is_online === true });
+    let name = String(c.ui_name || c.name).trim().slice(0, 80); const k = name.toLowerCase(), n = (used.get(k) || 0) + 1; used.set(k, n); if (n > 1) name += ` (${n})`;
+    return Object.assign(normalize({ name, is_online: c.is_online === true, profit_daily: c.profit_daily, profit_monthly: c.profit_monthly }), { id: id == null ? undefined : "c" + id, online: c.is_online === true });
   });
 }
 function readComputers(source) {
   const drawn = readRendered(source), data = readDataset(source);
   if (!data || !data.length) return drawn;
   const key = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim(), used = new Set();
-  const match = r => { const n = key(r.worker); return drawn.rows.find(d => !used.has(d) && (key(d.worker) === n || (n.length >= 10 && key(d.worker).length >= 10 && (key(d.worker).startsWith(n) || n.startsWith(key(d.worker)))))); };
+  // Same computer: its link carries the ID from the data block (…/hardware/<hashid>/), or else the same name.
+  const match = r => { const n = key(r.worker), byId = r.id && drawn.rows.find(d => !used.has(d) && d.id && "c" + d.id === r.id); if (byId) return byId; return drawn.rows.find(d => !used.has(d) && (key(d.worker) === n || (n.length >= 10 && key(d.worker).length >= 10 && (key(d.worker).startsWith(n) || n.startsWith(key(d.worker)))))); };
   const rows = data.map(r => { const d = match(r); if (d) used.add(d);
     // With the drawn row: its readings, under the data's name and ID. Without it: online and earning counts as running.
-    return d ? { ...d, worker: r.worker, id: r.id, daily: d.daily ?? r.daily, monthly: d.monthly ?? r.monthly } : { ...r, flag: r.online && (r.daily || 0) > 0 }; });
+    const renamed = d && key(d.worker) !== key(r.worker) && d.id && "c" + d.id === r.id;
+    return d ? { ...d, worker: renamed ? d.worker : r.worker, from: renamed ? r.worker : undefined, id: r.id, daily: d.daily ?? r.daily, monthly: d.monthly ?? r.monthly } : { ...r, flag: r.online && (r.daily || 0) > 0 }; });
   const sign = drawn.meta.sign || "";
-  return { rows, meta: { ...drawn.meta, sign, dataset: true, total: data.length, online: data.filter(r => r.online).length, computers: data.map(r => r.worker) } };
+  return { rows, meta: { ...drawn.meta, sign, dataset: true, total: data.length, online: data.filter(r => r.online).length, computers: rows.map(r => r.worker) } };
 }
 
 // A description of the page's layout with every name, number and address masked.

@@ -422,5 +422,6 @@ body.tv .poolsec .sub{display:none}
 .namesync{display:flex;gap:10px;align-items:center;border-radius:8px;padding:9px 12px;margin:0 0 10px;font-size:13px;background:rgba(255,255,255,.05)}
 .namesync span{flex:1}.namesync.warn{background:rgba(242,179,61,.12);color:#f2c46a}.namesync.ok{background:rgba(124,245,69,.10);color:#a6f07f}
 .namesync button{white-space:nowrap}
+.namesync.col{flex-direction:column;align-items:stretch;gap:6px}.namesync .pend{display:flex;gap:10px;align-items:center}.namesync .pend>span{flex:1}
 .orphans{border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:13px}.orphans p{margin:0 0 8px}
 .orow{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}.orow>span{flex:1}.orow select{max-width:220px}

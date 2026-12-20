@@ -148,7 +148,8 @@ async function attachIds(rows) {
   const used = new Set();
   for (const r of rows) {
     const n = normName(r.worker), match = x => [x.ui, x.live].some(v => v && (normName(v) === n || (n.length >= 10 && normName(v).length >= 10 && (normName(v).startsWith(n) || n.startsWith(normName(v))))));
-    const c = comps.list.find(x => !used.has(x.id) && match(x)); if (!c) continue;
+    // The row's own ID (from the page's data block) wins; otherwise match by name.
+    const c = (r.id && comps.list.find(x => x.id === r.id && !used.has(x.id))) || (!r.id && comps.list.find(x => !used.has(x.id) && match(x))); if (!c) continue;
     used.add(c.id); r.id = c.id;
     // Listed under one name, reporting another: renamed since the page loaded. Say which, so the history follows.
     if (c.live && normName(c.live) !== n) { r.from = r.worker; r.worker = c.live; } else if (c.live && c.ui && normName(c.ui) !== normName(c.live)) r.from = c.ui;
@@ -160,7 +161,7 @@ async function peek() {
   if (!found || !box.read.trusted(found)) return null;
   await attachIds(found.rows);
   const key = JSON.stringify([found.rows.map(x => [x.worker, x.temp, x.watts, x.daily]), found.meta]), now = Date.now();
-  if (comps.list.length) found.meta.computers = comps.list.map(c => c.live || c.ui);
+  found.meta.computers = found.meta.dataset ? found.rows.map(r => r.worker) : comps.list.length ? comps.list.map(c => c.live || c.ui) : undefined;
   seen = { data: tidy({ rows: found.rows, meta: found.meta }), key, changed: key === seen.key ? seen.changed : now, read: now }; return found;
 }
 const landed = () => { try { return new URL(viewer.webContents.getURL()).pathname; } catch { return ""; } };
@@ -206,7 +207,7 @@ async function readAccount() {
   if (!box.read.trusted(found)) found = await drawn() || (seen.data && seen.data.rows.length && Date.now() - seen.read < 10 * 60000 ? { rows: seen.data.rows, meta: seen.data.meta } : { rows: [], meta: found.meta });
   else if (alive(viewer)) await attachIds(found.rows);
   poolAt = Date.now();
-  if (alive(viewer) && comps.list.length) found.meta.computers = comps.list.map(c => c.live || c.ui);
+  found.meta.computers = found.meta.dataset ? found.rows.map(r => r.worker) : alive(viewer) && comps.list.length ? comps.list.map(c => c.live || c.ui) : undefined;
   return tidy({ rows: found.rows, meta: found.meta, pool });
 }
 

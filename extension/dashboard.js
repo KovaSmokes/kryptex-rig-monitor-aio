@@ -338,9 +338,16 @@ async function syncNames() {
   const { renameLog = [], renamed = [] } = await chrome.storage.local.get(["renameLog", "renamed"]);
   const moved = (Array.isArray(renameLog) ? renameLog : []).filter(x => x.at >= start), wait = (Array.isArray(renamed) ? renamed : []).filter(x => x.acct === accountId(ACCOUNT));
   const list = l => l.map(x => `${x.old} → ${x.n}`).join(", "), { daily = {} } = await chrome.storage.local.get("daily"), orphans = r.error ? [] : scanHistory(daily[accountId(ACCOUNT)] || {});
-  nameSync = { busy: false, note: r.error ? { ok: false, text: r.error } : wait.length ? { ok: false, text: `Kryptex doesn't list ${wait.length === 1 ? "this new name" : "these new names"} yet: ${list(wait)}. Try again in a minute.` }
+  nameSync = { busy: false, note: r.error ? { ok: false, text: r.error } : wait.length ? { ok: false, text: `Synced, and scanned the history of every rig. Kryptex doesn't show ${wait.length === 1 ? "one new name" : wait.length + " new names"} yet (above).${moved.length ? ` Moved the history of ${moved.length} renamed rig${moved.length > 1 ? "s" : ""}: ${list(moved)}.` : ""}` }
     : { ok: true, text: `Names match Kryptex. Scanned the history of every rig.${moved.length ? ` Moved the history of ${moved.length} renamed rig${moved.length > 1 ? "s" : ""}: ${list(moved)}.` : ""}` }, orphans };
-  if (!sampling) render();
+  await refreshInPlace();
+}
+// After a sync or merge: read the rigs again and redraw what changed, without rebuilding the page (it stays where it is).
+async function refreshInPlace() {
+  if (sampling) return;
+  if (applyRigs && typeof Live !== "undefined") { Live.reset(); await Live.tick(); }
+  else render();
+  redrawBoard && redrawBoard(true);
 }
 // Scans every rig's saved history for names that aren't on the Kryptex account any more. For each, it looks for the
 // current computer it most likely became: its running days start when the old name's stop (within 2 days, no overlap
@@ -364,12 +371,12 @@ async function mergeNames(list) {
   if (typeof poll === "function") { await poll(); await poll(); }
   const { daily = {} } = await chrome.storage.local.get("daily"); nameSync.orphans = scanHistory(daily[accountId(ACCOUNT)] || {});
   nameSync.note = { ok: true, text: `Merged ${list.map(([o, n]) => `${o} into ${n}`).join(", ")}. Their history and streaks now count under the new name.` };
-  if (!sampling) render();
+  await refreshInPlace();
 }
 function orphanBox() {
   const l = nameSync.orphans || []; if (!l.length) return null;
   const date = d => new Date(d + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" }), picks = new Map();
-  const opts = [...accountNow].length ? (lastRows || []).filter(r => !r.pool).map(r => r.worker).sort((x, y) => x.localeCompare(y)) : [];
+  const opts = [...new Set(accountList)].sort((x, y) => x.localeCompare(y));
   const sure = l.filter(o => o.guess);
   return el("div", { class: "orphans" },
     el("p", {}, `Found ${l.length} old name${l.length > 1 ? "s" : ""} in your history that ${l.length > 1 ? "aren't" : "isn't"} on your Kryptex account. ${sure.length ? "Matches are a best guess from when each one stopped and the new one started; check them before merging." : "Pick which rig each one became, or leave it hidden."}`),
@@ -382,9 +389,14 @@ async function nameNotice(a) {
   if (a.kind !== "account" || !globalThis.desktop || !desktop.resync) return null;
   if (nameSync.busy) return el("div", { class: "namesync" }, el("span", {}, "Syncing names with Kryptex…"));
   const { renamed = [] } = await chrome.storage.local.get("renamed"), wait = (Array.isArray(renamed) ? renamed : []).filter(x => x.acct === accountId(a));
-  if (wait.length) return el("div", { class: "namesync warn" }, el("span", {}, `${wait.length} name${wait.length > 1 ? "s don't" : " doesn't"} match Kryptex yet: ${wait.map(x => `${x.old} is now ${x.n}`).join(", ")}.`), el("button", { type: "button", class: "ago", onclick: () => syncNames() }, "⟳ Sync names"));
+  const forget = async x => { const { renamed: now = [] } = await chrome.storage.local.get("renamed"); await chrome.storage.local.set({ renamed: (Array.isArray(now) ? now : []).filter(y => !(y.at === x.at && y.old === x.old)) }); nameSync.note = null; redrawBoard && redrawBoard(true); };
+  const pend = wait.length ? el("div", { class: "namesync warn col" },
+    el("span", {}, `Waiting for Kryptex to show ${wait.length === 1 ? "a new name" : wait.length + " new names"}. The rig keeps its history under the old name until it does.`),
+    wait.map(x => el("div", { class: "pend" }, el("span", {}, `${x.old} → ${x.n}`, el("span", { class: "muted" }, ` · renamed ${fmt.ago(x.at)}`)),
+      el("button", { type: "button", title: "Stop waiting for this rename (if Kryptex didn't take the new name)", onclick: () => forget(x) }, "Forget"))),
+    el("span", { class: "muted", style: "font-size:12px" }, "If Kryptex's own site still shows the old name after a few minutes, it didn't take the new one. Press Forget, or rename it again.")) : null;
   const note = nameSync.note ? el("div", { class: "namesync " + (nameSync.note.ok ? "ok" : "warn") }, el("span", {}, (nameSync.note.ok ? "✓ " : "") + nameSync.note.text)) : null, box = orphanBox();
-  return note || box ? el("div", {}, note, box) : null;
+  return pend || note || box ? el("div", {}, pend, note, box) : null;
 }
 async function drawBoard(body, a, rows) {
   const log = a.kind === "sample" ? sampleLog() : (await chrome.storage.local.get("daily")).daily?.[accountId(a)] || {};
@@ -537,7 +549,8 @@ function render() {
       if (!all.length) cb.replaceChildren(el("p", { class: "muted" }, "No rigs to rank yet."));
       lastRows = rows; repaint = () => drawWall(rows, a); sayRigs(rows); drawWall(rows, a); Studio.live();
       const unlisted = (d.meta?.total || 0) - new Set(d.rows.map(r => r.worker)).size;
-      if (unlisted > 0 && !S.myRig) $("act").append(el("p", { class: "muted" }, `Kryptex counts ${unlisted} more ${unlisted === 1 ? "PC" : "PCs"} as offline, but doesn't say which.`));
+      $("act").querySelector(".unlisted")?.remove();
+      if (unlisted > 0 && !S.myRig) $("act").append(el("p", { class: "muted unlisted" }, `Kryptex counts ${unlisted} more ${unlisted === 1 ? "PC" : "PCs"} as offline, but doesn't say which.`));
       const m = S.myRig ? null : d.meta, w = m?.watts ?? (rows.some(r => r.watts !== null) ? rows.reduce((t, r) => t + (r.watts || 0), 0) : null);
       const list = m?.hash?.length ? m.hash : rows.every(r => r.hashrate === null) ? [] : hashByCoin(rows);
       const heads = list.slice(0, 4).map(([c, v], _, l) => [l.length > 1 ? `${c} hashrate` : "Hashrate", fmt.hash(v)]), before = [...kpis.querySelectorAll("[data-hash]")];

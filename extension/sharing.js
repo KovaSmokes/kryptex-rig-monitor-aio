@@ -31,8 +31,11 @@ const Sharing = (() => {
     const money = globalThis.RIG_CONFIG?.showEarnings !== false;
     if (money && Date.now() - balAt > 50000) { balAt = Date.now(); bal = await api.accountBalance().catch(() => bal); }
     const s = await chrome.storage.local.get(["daily", "quarters", "minutes", "since", "seenAt", "history"]), me = accountId(ACCOUNT), from = dayKey(Date.now() - 400 * 864e5);
-    const daily = Object.fromEntries(Object.entries(s.daily?.[me] || {}).map(([n, l]) => [n, Object.fromEntries(Object.entries(l).filter(([d]) => d >= from))]));
-    const out = { rows: rigs.rows, meta: rigs.meta || {}, balance: money ? bal : null, daily, quarters: s.quarters?.[me] || {}, minutes: s.minutes?.[me] || {}, since: s.since?.[me] || null, seenAt: s.seenAt?.[me] || {}, history: s.history?.[me] || [] };
+    // Once Kryptex's own list of computers is known, phones get the history of the rigs on the account now (not old names).
+    const synced = Array.isArray(rigs.meta?.computers) && rigs.meta.computers.length, onAcct = new Set(rigs.rows.map(r => rigName(r.worker)));
+    const keep = o => synced ? Object.fromEntries(Object.entries(o || {}).filter(([n]) => onAcct.has(rigName(n)))) : (o || {});
+    const daily = keep(Object.fromEntries(Object.entries(s.daily?.[me] || {}).map(([n, l]) => [n, Object.fromEntries(Object.entries(l).filter(([d]) => d >= from))])));
+    const out = { rows: rigs.rows, meta: rigs.meta || {}, balance: money ? bal : null, daily, quarters: keep(s.quarters?.[me]), minutes: keep(s.minutes?.[me]), since: s.since?.[me] || null, seenAt: keep(s.seenAt?.[me]), history: s.history?.[me] || [] };
     st = await sh.push(JSON.parse(JSON.stringify(out))); if (box.open) draw();
     if (now && !st.at) setTimeout(() => sh.state().then(x => { st = x; if (box.open) draw(); }), 3000);
   }
