@@ -23,6 +23,25 @@ const Studio = (() => {
   const bar = (k, v, redraw = true) => change("bar" + k, t => { t.streak[k] = v; }, { rebuild: redraw, redraw });
   // Made-up days, so every kind of day can be seen while choosing.
   function sampleStreak(n) { return { cells: lastDays(n).map((day, i) => { const back = n - 1 - i, up = back === 4 ? 12 : back === 9 || back === 23 ? 55 : n > 10 && i < n * .15 ? null : 97 - i % 4; return { day, up, ok: up >= 80, earned: 0 }; }) }; }
+  // The streak effect: one box that shows the current effect playing; it opens a list where every effect plays.
+  const mini = (k, n) => el("span", { class: "strip", "data-shape": "bars", "data-glow": "on", ...(k ? { "data-fx": k } : {}), "aria-hidden": "true" }, Array.from({ length: n }, (_, i) => el("i", { class: i === n - 3 ? "part" : "ok" })));
+  function fxPick(val, set) {
+    const name = StreakFx.LIST[val] || "Off", box = el("div", { class: "fxpick" });
+    const opt = k => el("div", { class: "fxopt", role: "option", tabindex: "-1", "data-v": k, "aria-selected": isOn(k === val), onclick: () => set(k) }, el("span", {}, StreakFx.LIST[k]), k === "off" ? null : mini(k, 12));
+    const menu = el("div", { class: "fxmenu", role: "listbox", "aria-label": "Streak effect", hidden: true }, opt("off"), ...Object.entries(StreakFx.GROUPS).flatMap(([g, list]) => [el("div", { class: "fxgroup", role: "presentation" }, g), ...Object.keys(list).map(opt)]));
+    const btn = el("button", { type: "button", class: "fxsel", "data-k": "fxsel", "aria-haspopup": "listbox", "aria-expanded": "false" }, val === "off" ? null : mini(val, 12), el("b", {}, name), el("i", { "aria-hidden": "true" }, "▾"));
+    const opts = () => [...menu.querySelectorAll(".fxopt")];
+    const shut = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); };
+    const away = e => { if (!box.contains(e.target)) shut(); };
+    btn.onclick = () => { if (!menu.hidden) return shut(); menu.hidden = false; btn.setAttribute("aria-expanded", "true"); document.addEventListener("pointerdown", away, true); (opts().find(o => o.dataset.v === val) || opts()[0]).focus(); };
+    menu.onkeydown = e => {
+      const l = opts(), i = l.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); l[(i + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length].focus(); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (i >= 0) set(l[i].dataset.v); }
+      else if (e.key === "Escape" || e.key === "Tab") { shut(); btn.focus(); }
+    };
+    box.append(btn, menu); return box;
+  }
   const group = (title, ...kids) => el("fieldset", { class: "set" }, el("legend", {}, title), ...kids);
   const seg = (name, list, val, set) => el("div", { class: "seg", role: "group", "aria-label": name }, Object.entries(list).map(([k, t]) => el("button", { type: "button", "data-k": name + k, "aria-pressed": isOn(k === val), onclick: () => set(k) }, t)));
   const color = (label, val, set) => el("label", {}, el("input", { type: "color", value: val, "data-k": "c" + label, oninput: e => set(e.target.value) }), label);
@@ -61,7 +80,7 @@ const Studio = (() => {
       group("Streak bar", el("div", { id: "s-strip" }, strip(sampleStreak(t.streak.days))), seg("Shape", THEME_LISTS.shape, t.streak.shape, k => bar("shape", k)), el("p", { class: "sub" }, "Colors"), seg("Colors", THEME_LISTS.paint, t.streak.paint, k => bar("paint", k)),
         t.streak.paint === "own" ? el("div", { class: "colors", style: "margin-top:12px" }, [["Kept day", "kept"], ["Part of the day", "part"], ["Missed day", "miss"]].map(([l, k]) => color(l, t.streak[k], v => bar(k, v, false)))) : null,
         el("p", { class: "sub" }, "Days to show"), seg("Days", { 7: "7", 14: "14", 30: "30", 60: "60", 90: "90" }, String(t.streak.days), k => bar("days", +k)),
-        el("p", { class: "sub" }, "Effect"), seg("Streak effect", StreakFx.LIST, t.streak.fx, k => bar("fx", k)),
+        el("p", { class: "sub" }, "Effect"), fxPick(t.streak.fx, k => bar("fx", k)),
         t.streak.fx !== "off" ? el("label", { class: "slide", style: "margin-top:12px" }, "Effect speed", el("input", { type: "range", min: 1, max: 10, value: t.streak.fxspeed, "data-k": "sfxspeed", oninput: e => bar("fxspeed", +e.target.value, false) })) : null,
         el("label", { class: "slide", style: "margin-top:12px" }, "Bar size", el("input", { type: "range", min: 1, max: 10, value: t.streak.size, "data-k": "ssize", oninput: e => bar("size", +e.target.value, false) })),
         el("div", { class: "checks" }, [["glow", "Glow on kept days"], ["blank", "Outline days with no checks"]].map(([k, l]) => el("label", { class: "check" }, el("input", { type: "checkbox", checked: t.streak[k], "data-k": "b" + k, onchange: e => bar(k, e.target.checked) }), l)))),

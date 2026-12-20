@@ -106,7 +106,7 @@ const GRID = 20, gridCounts = (() => { try { const o = JSON.parse(localStorage.g
 function gridStyle(id, look, rig) {
   const N = 5, R = 4, cell = 30, gap = 5, x0 = (200 - (N * cell + (N - 1) * gap)) / 2, y0 = 18, cells = [], pos = i => [x0 + (i % N) * (cell + gap), y0 + (R - 1 - Math.floor(i / N)) * (cell + gap)];
   const color = p => { const a = Math.min(1, Math.floor(p)); return `color-mix(in oklab,var(--h${a + 1}),var(--h${a + 2}) ${Math.round((p - a) * 100)}%)`; };
-  for (let i = 0; i < GRID; i++) { const [x, y] = pos(i); cells.push(sv("rect", { x, y, width: cell, height: cell, rx: 5, style: `fill:${color(i / (GRID - 1) * 2)}` })); }
+  for (let i = 0; i < GRID; i++) { const [x, y] = pos(i); cells.push(sv("rect", { x, y, width: cell, height: cell, rx: 5, style: `fill:${color(i / (GRID - 1) * 2)};--i:${i}` })); }
   const lights = layer("light", ...cells);
   let n = rig ? Math.max(0, Math.min(GRID, Math.round(+gridCounts[rig] || 0))) : 13;
   const show = fresh => cells.forEach((c, i) => { c.style.opacity = i < n ? 1 : 0; c.style.filter = i === n - 1 ? "drop-shadow(0 0 6px var(--h3))" : ""; if (fresh && i === n - 1) c.animate([{ transform: "scale(.2)", transformOrigin: "center", transformBox: "fill-box" }, { transform: "scale(1.35)", transformBox: "fill-box", transformOrigin: "center", offset: .4 }, { transform: "scale(1)", transformBox: "fill-box", transformOrigin: "center" }], { duration: 700, easing: "ease-out" }); });

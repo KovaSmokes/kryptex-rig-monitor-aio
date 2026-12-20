@@ -36,7 +36,9 @@ header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:20px 0}he
 .fan text{font-family:var(--font);font-weight:600;fill:var(--on-metal);font-variant-numeric:tabular-nums}
 .fan .glass{position:absolute;inset:6%;border-radius:50%;overflow:hidden}.fan .pool{position:absolute;inset:0;transition:transform 1.4s cubic-bezier(.3,.8,.3,1)}.fan .pool .wave{width:200%;height:130%;inset:0 auto auto 0}
 .fan .eq{position:absolute;left:12%;right:12%;bottom:28%;display:flex;align-items:flex-end;gap:3.5%;transition:height 1.2s}.fan .eq i{flex:1;height:100%;transform:scaleY(.5);transform-origin:bottom;background:linear-gradient(0deg,var(--h1),var(--h2) 55%,var(--h3));border-radius:2px 2px 0 0;box-shadow:0 0 calc(var(--glow)*14px) color-mix(in srgb,var(--h2) 60%,transparent)}.fan[data-fx=solid] .eq i{background:var(--h2)}
-.fan[data-fx=breathe] .light{animation:breathe var(--fxs) ease-in-out infinite}.fan[data-fx=cycle] .light{animation:hue calc(var(--fxs)*2) linear infinite}.fan[data-fx=wave] .light{animation:hue calc(var(--fxs)*1.4) linear infinite;animation-delay:calc(var(--i,0)*var(--fxs)*-.12)}.fan[data-fx=spin] svg.light:not(.move){animation:chase var(--fxs) linear infinite}.fan[data-fx=spin]:is([data-viz=card],[data-viz=crystal],[data-viz=gauge],[data-viz=planet]) svg.light:not(.move),.fan[data-fx=spin] :is(.eq,.pool){animation:breathe calc(var(--fxs)*.5) linear infinite}
+.fan[data-fx=breathe] .light{animation:breathe var(--fxs) ease-in-out infinite}.fan[data-fx=cycle] .light{animation:hue calc(var(--fxs)*2) linear infinite}.fan[data-fx=wave] .light{animation:hue calc(var(--fxs)*1.4) linear infinite;animation-delay:calc(var(--i,0)*var(--fxs)*-.12)}.fan[data-fx=spin]:not([data-viz=grid]) svg.light:not(.move){animation:chase var(--fxs) linear infinite}
+.fan[data-fx=spin][data-viz=grid] svg.light rect{animation:gchase var(--fxs) linear infinite;animation-delay:calc(var(--i) * var(--fxs) / -20)}
+@keyframes gchase{0%,100%{filter:brightness(.55)}6%{filter:brightness(1.7) drop-shadow(0 0 5px var(--h3))}18%{filter:brightness(.55)}}.fan[data-fx=spin]:is([data-viz=card],[data-viz=crystal],[data-viz=gauge],[data-viz=planet]) svg.light:not(.move),.fan[data-fx=spin] :is(.eq,.pool){animation:breathe calc(var(--fxs)*.5) linear infinite}
 .fan.down .rgb{opacity:.2!important;filter:saturate(.1)!important}
 .fan[data-fx=off] .light{opacity:.16;filter:saturate(.2)}
 @keyframes breathe{50%{opacity:.4}}@keyframes hue{to{filter:hue-rotate(360deg)}}@keyframes chase{to{transform:rotate(360deg)}}
@@ -393,3 +395,15 @@ body.tv .poolsec .sub{display:none}
 .tchart .tcross line{stroke:var(--ink);stroke-width:1;opacity:.5}
 .tleg{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 10px;font-size:14px}.tleg span{display:inline-flex;align-items:center;gap:7px}.tleg i,.ttip i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .ttip{position:absolute;top:6px;min-width:120px;padding:8px 10px;border-radius:8px;background:var(--raise);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.35);display:grid;gap:4px;font-size:13px;pointer-events:none}.ttip span{display:flex;align-items:center;gap:7px}
+
+/* Streak effect picker */
+.fxpick{position:relative}
+.fxsel{display:flex;align-items:center;gap:14px;width:100%;background:var(--well);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.fxsel[aria-expanded=true],.fxsel:focus-visible{border-color:var(--gold)}
+.fxsel b{font-weight:600}.fxsel i{margin-left:auto;font-style:normal;opacity:.6}
+.fxpick .strip{--w:5px;--g:2px;--sh:16px}.fxsel .strip{--w:7px;--g:3px;--sh:20px}
+.fxmenu{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);max-height:min(420px,60vh);overflow:auto;background:var(--raise,var(--card));border:1px solid var(--line);border-radius:var(--r);padding:6px;box-shadow:0 12px 32px #0009}
+.fxgroup{font-size:12px;opacity:.6;padding:9px 10px 3px}
+.fxopt{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:7px 10px;border-radius:calc(var(--r) - 2px);cursor:pointer;outline:none}
+.fxopt:hover,.fxopt:focus-visible{background:color-mix(in srgb,currentColor 8%,transparent)}
+.fxopt[aria-selected=true]{background:color-mix(in srgb,var(--gold) 18%,transparent)}

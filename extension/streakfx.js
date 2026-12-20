@@ -5,7 +5,8 @@
 // The theme picks the effect (streak.fx) and its speed (streak.fxspeed); the page's "Moving parts and effects" switch
 // (data-motion) turns it all off.
 const StreakFx = (() => {
-  const LIST = { off: "Off", spectrum: "Spectrum cycling", wave: "Wave", waveback: "Wave, reversed", wavecenter: "Wave from center", breathe2: "Breathing, two colors", breatherand: "Breathing, random", starrand: "Starlight, random", startheme: "Starlight, theme", ripple: "Ripple", comet: "Comet", fire: "Fire", meter: "Audio meter", aurora: "Aurora", candy: "Random colors", gradient: "Static rainbow", duo: "Two-color wave" };
+  const GROUPS = { Rainbow: { spectrum: "Spectrum", wave: "Wave", waveback: "Wave reverse", wavecenter: "Center wave", gradient: "Static rainbow" }, Pulse: { breathe2: "Breathing", breatherand: "Breathing mix", ripple: "Ripple" }, Sparkle: { starrand: "Starlight", startheme: "Starlight theme", candy: "Random colors" }, Motion: { comet: "Comet", fire: "Fire", meter: "Audio meter", aurora: "Aurora", duo: "Two-color wave" } };
+  const LIST = Object.assign({ off: "Off" }, ...Object.values(GROUPS));
   const hsl = (h, s, l) => `hsl(${(((h % 360) + 360) % 360).toFixed(1)} ${s}% ${l.toFixed(1)}%)`;
   const sm = x => x * x * (3 - 2 * x), fr = x => x - Math.floor(x);
   const rnd = i => fr(Math.sin(i * 12.9898) * 43758.5453);
@@ -42,8 +43,9 @@ const StreakFx = (() => {
   let fx = "off", speed = 1, clock = 0, last = 0, frame = 0, lit = false;
   function clear() { for (const e of document.querySelectorAll(".strip i[style*='--c']")) { e.style.removeProperty("--c"); e.style.removeProperty("--f"); } lit = false; }
   function paint(t) {
-    const f = FX[fx];
+    const all = FX[fx];
     for (const s of document.querySelectorAll(".strip")) {
+      const f = s.dataset.fx ? FX[s.dataset.fx] : all; if (!f) continue;
       const days = s.children, n = days.length, level = s.dataset.shape === "level";
       for (let i = 0; i < n; i++) {
         const e = days[i], part = e.classList.contains("part");
@@ -59,7 +61,7 @@ const StreakFx = (() => {
   // About 30 frames a second is plenty for lights, and keeps the app light on the CPU. Nothing runs while hidden.
   function tick(now) {
     frame = requestAnimationFrame(tick);
-    const on = fx !== "off" && root.dataset.motion !== "off" && !document.hidden;
+    const on = (fx !== "off" || document.querySelector(".strip[data-fx]")) && root.dataset.motion !== "off" && !document.hidden;
     if (!on) { if (lit) clear(); last = now; return; }
     if (now - last < 32) return;
     clock += Math.min(.1, (now - last) / 1000) * speed; last = now;
@@ -71,5 +73,5 @@ const StreakFx = (() => {
     readHue(); if (fx === "off" && lit) clear();
     if (!frame) frame = requestAnimationFrame(tick);
   }
-  return { LIST, set, paint: t => { readHue(); paint(t); }, use: k => { fx = Object.hasOwn(FX, k) ? k : "off"; } };
+  return { LIST, GROUPS, set, paint: t => { readHue(); paint(t); }, use: k => { fx = Object.hasOwn(FX, k) ? k : "off"; } };
 })();
