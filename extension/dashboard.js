@@ -324,8 +324,7 @@ function strip(c) {
   const k = Theme.get().streak, seen = c.cells.filter(x => x.up !== null), n = c.cells.length, today = dayKey(Date.now());
   return el("span", { class: "strip", role: "img", "data-shape": k.shape, "data-paint": k.paint, "data-days": n, "data-blank": k.blank ? "on" : "off", "data-glow": k.glow ? "on" : "off", "aria-label": `Last ${n} days: ${seen.filter(x => x.ok).length} of ${seen.length} checked days kept` }, c.cells.map((x, i) => {
     const p = n > 1 ? i / (n - 1) * 2 : 0, first = p < 1, now = x.day === today;
-    // One line decides both: a day that isn't red counts toward the streak, and a red one doesn't. Today (still going)
-    // is outlined until it counts.
+    // One line decides both: a day that isn't red counts toward the streak, and a red one doesn't (today too, as it goes).
     return el("i", { class: (x.up === null ? "none" : x.ok ? "ok" : "miss") + (now ? " today" : ""), style: `--n:${i};--u:${Math.max(8, Math.round(x.up || 0))}%;--a:var(--h${first ? 1 : 2});--b:var(--h${first ? 2 : 3});--p:${Math.round((first ? p : p - 1) * 100)}%`, title: `${now ? "Today so far" : new Date(x.day + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" })}: ${word(x)}${x.up === null ? "" : x.ok ? " (counts)" : now ? ` (counts once it reaches ${S.streakPercent}%)` : ` (under ${S.streakPercent}%, doesn't count)`}` });
   }));
 }

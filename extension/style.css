@@ -95,7 +95,7 @@ body.tv #sample{margin-bottom:3vh}
 .strip:is([data-shape=blocks],[data-shape=dots]){align-items:center}.strip:is([data-shape=blocks],[data-shape=dots]) i{width:min(var(--sh),calc(var(--w)*1.5));height:min(var(--sh),calc(var(--w)*1.5))}.strip[data-shape=dots] i{border-radius:50%}.strip[data-shape=pills] i{border-radius:99px}
 .strip[data-glow=on] .ok{box-shadow:0 0 8px color-mix(in srgb,var(--c) 70%,transparent)}
 .strip i.part{opacity:.38}.strip i.miss{opacity:.9}
-.strip i.today:not(.ok,.none){opacity:.6;outline:1px dashed var(--ink2);outline-offset:1px}
+
 #s-strip{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:16px;overflow-x:auto}
 .streak{white-space:nowrap;color:var(--ink2)}.streak b{font-size:25px;line-height:1.1;font-weight:700;font-stretch:118%;color:var(--ink);font-variant-numeric:tabular-nums}
 .board .me td{background:var(--raise)}.under{margin-top:12px;font-size:14px;max-width:90ch}
