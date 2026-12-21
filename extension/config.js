@@ -26,7 +26,7 @@ globalThis.RIG_CONFIG = {
 
   // A day counts towards a streak when the rig was running for at least this
   // share of the checks made that day.
-  streakPercent: 80,
+  streakPercent: 40, // a day counts toward a streak when the rig ran at least this much of it (the same line where its bar turns red)
 
   // A worker counts as offline when its last share is older than this.
   offlineMinutes: 15,

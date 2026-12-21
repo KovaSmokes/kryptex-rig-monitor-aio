@@ -311,7 +311,7 @@ async function loadSettings() {
     alerts: s.alerts !== false,
     offlineMinutes: num(s.offlineMinutes) || num(c.offlineMinutes) || 15,
     selected: s.selected || null,
-    streakPercent: Math.min(100, Math.max(1, num(c.streakPercent) || 80)),
+    streakPercent: Math.min(100, Math.max(1, num(c.streakPercent) || 40)),
   };
 }
 // Exact name match so "rig1" does not also pick up "rig10".

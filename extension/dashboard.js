@@ -324,8 +324,9 @@ function strip(c) {
   const k = Theme.get().streak, seen = c.cells.filter(x => x.up !== null), n = c.cells.length, today = dayKey(Date.now());
   return el("span", { class: "strip", role: "img", "data-shape": k.shape, "data-paint": k.paint, "data-days": n, "data-blank": k.blank ? "on" : "off", "data-glow": k.glow ? "on" : "off", "aria-label": `Last ${n} days: ${seen.filter(x => x.ok).length} of ${seen.length} checked days kept` }, c.cells.map((x, i) => {
     const p = n > 1 ? i / (n - 1) * 2 : 0, first = p < 1, now = x.day === today;
-    // Only kept days look kept: a day that ran but missed the target is faded, and today (still going) is outlined until it counts.
-    return el("i", { class: (x.up === null ? "none" : x.ok ? "ok" : x.up >= 40 ? "part" : "miss") + (now ? " today" : ""), style: `--n:${i};--u:${Math.max(8, Math.round(x.up || 0))}%;--a:var(--h${first ? 1 : 2});--b:var(--h${first ? 2 : 3});--p:${Math.round((first ? p : p - 1) * 100)}%`, title: `${now ? "Today so far" : new Date(x.day + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" })}: ${word(x)}${x.up === null ? "" : x.ok ? " (kept)" : now ? ` (counts once it reaches ${S.streakPercent}%)` : ` (under ${S.streakPercent}%, not kept)`}` });
+    // One line decides both: a day that isn't red counts toward the streak, and a red one doesn't. Today (still going)
+    // is outlined until it counts.
+    return el("i", { class: (x.up === null ? "none" : x.ok ? "ok" : "miss") + (now ? " today" : ""), style: `--n:${i};--u:${Math.max(8, Math.round(x.up || 0))}%;--a:var(--h${first ? 1 : 2});--b:var(--h${first ? 2 : 3});--p:${Math.round((first ? p : p - 1) * 100)}%`, title: `${now ? "Today so far" : new Date(x.day + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" })}: ${word(x)}${x.up === null ? "" : x.ok ? " (counts)" : now ? ` (counts once it reaches ${S.streakPercent}%)` : ` (under ${S.streakPercent}%, doesn't count)`}` });
   }));
 }
 // ---- Sync names (Rigs tab only). Reads Kryptex's list of computers again, moves each renamed rig's history to its
@@ -415,7 +416,7 @@ async function drawBoard(body, a, rows) {
       el("td", {}, rows.some(r => r.worker === c.worker) ? el("button", { class: "bare link", title: c.worker, onclick: () => openRig(rows.find(r => r.worker === c.worker), a) }, c.worker) : el("span", { class: "link", title: c.worker }, c.worker)),
       el("td", { class: "streak" }, el("b", {}, String(c.streak)), c.streak === 1 ? " day" : " days"), el("td", { class: "num" }, String(c.best)), el("td", {}, strip(c)), el("td", { class: "num" }, c.uptime === null ? "–" : c.uptime.toFixed(0) + "%"),
       money ? el("td", { class: "num" }, c.known ? fmt.money(c.perDay) : "–") : null, money ? el("td", { class: "num" }, now.has(c.worker) ? (rows.some(r => r.worker === c.worker && r.calc) ? "Calculating" : fmt.money(now.get(c.worker))) : "Stopped") : null))))),
-    el("p", { class: "muted under" }, `A day is kept when the rig was running for at least ${S.streakPercent}% of that day's checks. Days this computer didn't check are left blank and don't break a streak.${money ? " Earnings are Kryptex estimates." : ""}`));
+    el("p", { class: "muted under" }, `A day counts toward the streak when the rig was running for at least ${S.streakPercent}% of it; those bars are lit, and the ones that don't count are red. Today counts as soon as it gets there. Days this computer didn't check are left blank and don't break a streak.${money ? " Earnings are Kryptex estimates." : ""}`));
 }
 let made = [];
 let redrawBoard = null;

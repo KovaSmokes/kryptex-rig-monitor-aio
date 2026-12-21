@@ -79,7 +79,9 @@ function readComputers(source) {
   const rows = data.map(r => { const d = match(r); if (d) used.add(d);
     // With the drawn row: its readings, under the data's name and ID. Without it: online and earning counts as running.
     const renamed = d && key(d.worker) !== key(r.worker) && d.id && "c" + d.id === r.id;
-    return d ? { ...d, worker: renamed ? d.worker : r.worker, from: renamed ? r.worker : undefined, id: r.id, daily: d.daily ?? r.daily, monthly: d.monthly ?? r.monthly } : { ...r, flag: r.online && (r.daily || 0) > 0 }; });
+    // Running: the drawn list shows readings for it, or Kryptex lists it online and earning (some rigs report no sensors).
+    const earning = r.online && (r.daily || 0) > 0;
+    return d ? { ...d, worker: renamed ? d.worker : r.worker, from: renamed ? r.worker : undefined, id: r.id, daily: d.daily ?? r.daily, monthly: d.monthly ?? r.monthly, flag: d.flag || earning } : { ...r, flag: earning }; });
   const sign = drawn.meta.sign || "";
   return { rows, meta: { ...drawn.meta, sign, dataset: true, total: data.length, online: data.filter(r => r.online).length, computers: rows.map(r => r.worker) } };
 }
