@@ -64,7 +64,8 @@ const StreakFx = (() => {
         if (e.dataset.r === undefined) e.dataset.r = rnd(i + 1).toFixed(3);
         const [c, h] = f(i, n, t, +e.dataset.r);
         e.style.setProperty("--c", part ? `color-mix(in oklab,${c} 55%,#000)` : c);
-        e.style.setProperty("--f", level ? `calc(var(--u) * ${h.toFixed(3)})` : Math.round((part ? 50 : 100) * h) + "%");
+        // Every bar fills to how much of its day the rig ran; the effect only colors it (and may pulse that fill).
+        e.style.setProperty("--f", `calc(var(--u) * ${h.toFixed(3)})`);
       }
     }
     lit = true;
