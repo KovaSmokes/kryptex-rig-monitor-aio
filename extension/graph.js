@@ -44,9 +44,9 @@ function series(rig, range, want) {
   return { points, total, unit, last: points.length ? points[points.length - 1].v : null };
 }
 // Draws the frame even before there is anything to plot, so a graph is always on screen.
-function graph(host, rig, height, color) {
+function graph(host, rig, height, color, empty) {
   const x = series(rig, range, metric), now = Date.now(), back = { live: 36e5, day: 864e5, week: 7 * 864e5, month: 30 * 864e5, year: 365 * 864e5, all: 7 * 864e5 }[range];
-  chart(host, x.points, { format: show[metric], axis: edge[metric], label: `${rig.worker}: ${caption(x.unit)}`, plain: true, daily: !["live", "day"].includes(range), monthly: x.unit === "month", height, color, frame: [now - back, now], gap: range === "live" ? 6 * 60000 : range === "day" ? 50 * 60000 : null });
+  chart(host, x.points, { format: show[metric], axis: edge[metric], label: `${rig.worker}: ${caption(x.unit)}`, plain: true, daily: !["live", "day"].includes(range), monthly: x.unit === "month", height, color, frame: [now - back, now], gap: range === "live" ? 6 * 60000 : range === "day" ? 50 * 60000 : null, empty });
   return x;
 }
 function headline(x) {

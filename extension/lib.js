@@ -101,7 +101,8 @@ const POOL_COINS = ["prl", "qtc", "erg", "etc", "ethw", "rvn", "xel", "xmr"], ap
 let poolUser = { at: 0, name: null }, poolLists = { at: 0, key: "", rows: [] };
 const poolNet = new Map();
 async function miningUserName() {
-  if (Date.now() - poolUser.at < 30 * 60000) return poolUser.name;
+  // Found: kept for half an hour. Not found yet (still signing in, page slow): tried again after a minute.
+  if (Date.now() - poolUser.at < (poolUser.name ? 30 * 60000 : 60000)) return poolUser.name;
   poolUser.at = Date.now();
   try {
     if (globalThis.desktop) { const r = await desktop.miningUser(); if (r?.user) poolUser.name = r.user; }
@@ -388,7 +389,7 @@ function consistency(log, percent, show = 30) {
   return Object.entries(log).map(([worker, l]) => {
     let run = 0, best = 0;
     const cells = days.map(k => {
-      const d = l[k], known = d && (k === today || d[0] >= MIN_CHECKS), up = known ? d[1] / d[0] * 100 : null, ok = known && up >= percent;
+      const d = l[k], known = d && (k === today || d[0] >= MIN_CHECKS), up = known ? d[1] / d[0] * 100 : null, ok = known && Math.round(up) >= percent; // judged on the same whole percent the bar and tooltip show
       if (ok) best = Math.max(best, ++run); else if (known && k !== today) run = 0;
       return { day: k, up, ok, earned: known && (d[3] ?? d[0]) ? d[2] / (d[3] ?? d[0]) : null };
     });
@@ -403,6 +404,8 @@ function sampleLog() {
 }
 async function remember(b) { const m = b?.fiat && (b.fiat.match(/^([^\d\s.,]{1,3})\s?\d/)); if (m && m[1] !== fmt.sign) { fmt.sign = m[1]; await chrome.storage.local.set({ sign: m[1] }); } return b; }
 
+// A click on the dimmed page behind an open window (not on the window's own padding, or the end of a text selection).
+function outside(d, e) { if (e.target !== d || (!e.clientX && !e.clientY)) return false; const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; }
 // Builds elements with textContent only: worker names come from outside and are never treated as HTML.
 function el(tag, props, ...kids) {
   const n = document.createElement(tag);

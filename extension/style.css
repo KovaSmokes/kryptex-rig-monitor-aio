@@ -5,6 +5,7 @@ body{margin:0;background:var(--plane);color:var(--ink);font:400 15px/1.5 var(--f
 h1,h2,p{margin:0}h1{font-size:17px;font-weight:600;font-stretch:112%}h2{font-size:17px;font-weight:600;font-stretch:108%}
 a{color:var(--series)}
 button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--base);border-radius:var(--r);padding:6px 12px;min-height:38px}
+textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--base);border-radius:var(--r);padding:8px 12px}
 button{cursor:pointer}button:hover{background:var(--raise)}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:default}
 button.primary{background:var(--gold);border-color:var(--gold);color:var(--on-accent);font-weight:600}button.primary:hover{filter:brightness(1.1)}
 button.bare{border:0;background:none;padding:0;min-height:26px;text-align:left}
@@ -74,7 +75,7 @@ dialog .chart{margin-top:24px}dialog form{display:flex;justify-content:flex-end;
 
 /* Wall display: for a TV or spare monitor */
 body.tv .wrap{max-width:none;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:3vh 3vw}
-body.tv #rigsview{display:block!important}body.tv #graphsview{display:none}body.tv :is(header,main,#settings,#key,#act){display:none}body.tv #hero{padding:0}body.tv #state{max-width:none}
+body.tv #rigsview{display:block!important}body.tv :is(#graphsview,#marketview,#studioview,#mineview,#adminview){display:none!important}body.tv :is(header,main,#settings,#key,#act){display:none}body.tv #hero{padding:0}body.tv #state{max-width:none}
 body.tv .figures b{font-size:clamp(25px,2.6vw,48px)}body.tv .figures span{font-size:clamp(14px,1.2vw,22px)}
 #exit{position:fixed;right:20px;bottom:20px;opacity:0;transition:opacity .2s}body.tv:hover #exit,#exit:focus-visible{opacity:1}body:not(.tv) #exit{display:none}
 

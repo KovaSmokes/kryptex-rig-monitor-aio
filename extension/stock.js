@@ -51,7 +51,9 @@ function stockChart(host, points, { range = "day", height = null, format, label,
     s.setAttribute("aria-label", `${label}. Now ${format(list[N - 1].c)}. Showing ${span} of ${N} ${line ? "points" : "candles"}, high ${format(Math.max(...vis.map(c => c.h)))}, low ${format(Math.min(...vis.map(c => c.l)))}. Arrow keys read each point, plus and minus zoom, Home and End jump to the ends.`);
     const kid = (n, ...k) => (n.append(...k), n); // svg() takes text, not children
     base.replaceChildren(kid(svg("defs", {}), kid(svg("clipPath", { id: id + "c" }), svg("rect", { x: L, y: 0, width: W - L - R, height: H - B })), kid(svg("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1 }), svg("stop", { offset: 0, style: `stop-color:var(--${rising ? "up" : "down"});stop-opacity:.32` }), svg("stop", { offset: 1, style: `stop-color:var(--${rising ? "up" : "down"});stop-opacity:0` }))));
-    for (const v of niceTicks(lo, hi)) { if (m.grid) base.append(svg("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--line)" })); base.append(svg("text", { x: W - R + 8, y: y(v) + 4 }, format(v))); }
+    // A price label that the live price tag would sit on is left out (its grid line stays).
+    const tagY = m.last ? Math.max(T - 10, Math.min(H - B - 10, y(list[N - 1].c))) : null;
+    for (const v of niceTicks(lo, hi)) { if (m.grid) base.append(svg("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--line)" })); if (tagY === null || Math.abs(y(v) - tagY) >= 20) base.append(svg("text", { x: W - R + 8, y: y(v) + 4 }, format(v))); }
     base.append(svg("line", { x1: W - R, x2: W - R, y1: 0, y2: H - B, stroke: "var(--base)" }), svg("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: "var(--base)" }));
     const dur = vis[vis.length - 1].t - vis[0].t, n = W > 560 ? 6 : 3;
     for (let k = 0; k < n; k++) { const j = a + Math.round(k * (vis.length - 1) / (n - 1)); base.append(svg("text", { x: x(j), y: H - 8, "text-anchor": k === 0 ? "start" : k === n - 1 ? "end" : "middle" }, when(list[j].t, dur))); }

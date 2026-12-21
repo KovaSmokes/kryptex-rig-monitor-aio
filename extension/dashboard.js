@@ -132,7 +132,7 @@ const PoolTile = (() => {
     const pts = t.points ? t.points() : [], key = JSON.stringify([look, P.show, r.hashrate, r.h24, r.valid, r.coin, t.shares.length, pts.length, pts[pts.length - 1]?.[0], t.fake ? 0 : Math.floor(Date.now() / 60000)]);
     if (key === t.key) return; t.key = key;
     t.style = look.style; [1, 2, 3].forEach(i => look.colors ? t.tile.style.setProperty("--p" + i, look.colors[i - 1]) : t.tile.style.removeProperty("--p" + i));
-    t.num.firstChild.textContent = n; t.unit.textContent = (u || "") + (P.show.avg && !big && r.h24 !== null ? " · 24 h " + fmt.hash(r.h24) : "");
+    t.num.firstChild.textContent = n; t.unit.textContent = (u || "") + (P.show.avg && !big && num(r.h24) > 0 ? " · 24 h " + fmt.hash(r.h24) : ""); // no 24 h average yet (a new miner): left off
     t.coin.textContent = r.coin || ""; t.coin.hidden = !P.show.coin || !r.coin; t.dot.hidden = !P.show.dot;
     viz(t);
   }
@@ -320,7 +320,7 @@ async function nudge(a) {
 }
 let board = [], earns = false, rank = "streak";
 function strip(c) {
-  const word = x => x.up === null ? "not checked" : `running ${x.up.toFixed(0)}% of the day` + (earns && S.showEarnings ? `, about ${fmt.money(x.earned)}` : "");
+  const word = x => x.up === null ? "not checked" : `running ${Math.round(x.up)}% of the day` + (earns && S.showEarnings ? `, about ${fmt.money(x.earned)}` : "");
   const k = Theme.get().streak, seen = c.cells.filter(x => x.up !== null), n = c.cells.length, today = dayKey(Date.now());
   return el("span", { class: "strip", role: "img", "data-shape": k.shape, "data-paint": k.paint, "data-days": n, "data-blank": k.blank ? "on" : "off", "data-glow": k.glow ? "on" : "off", "aria-label": `Last ${n} days: ${seen.filter(x => x.ok).length} of ${seen.length} checked days kept` }, c.cells.map((x, i) => {
     const p = n > 1 ? i / (n - 1) * 2 : 0, first = p < 1, now = x.day === today;
@@ -351,20 +351,25 @@ async function refreshInPlace() {
   redrawBoard && redrawBoard(true);
 }
 // Scans every rig's saved history for names that aren't on the Kryptex account any more. For each, it looks for the
-// current computer it most likely became: its running days start when the old name's stop (within 2 days, no overlap
-// apart from the day of the switch) and it earns about the same. Only a single clear match is suggested.
+// current computer it most likely became: its running days start when the old name's stop (within 2 days the app was
+// open: days it was closed don't count, since nothing was recorded), no overlap apart from the day of the switch, and it
+// earns about the same. A match is only suggested when it's the one fit both ways (one old name, one rig).
 function scanHistory(log) {
   if (!accountNow) return [];
   const days = l => Object.entries(l || {}).filter(([, d]) => Array.isArray(d) && d[1] > 0).map(([k]) => k).sort();
   const pay = l => { let e = 0, n = 0; for (const d of Object.values(l || {})) if (Array.isArray(d) && d[1] > 0 && d[3]) { e += d[2] / d[3]; n++; } return n ? e / n : null; };
-  const gap = (x, y) => Math.round((new Date(y + "T12:00") - new Date(x + "T12:00")) / 864e5);
+  const open = [...new Set(Object.values(log).flatMap(l => Object.entries(l || {}).filter(([, d]) => Array.isArray(d) && d[0] > 0).map(([k]) => k)))].sort();
+  const gap = (x, y) => { const i = open.indexOf(x), j = open.indexOf(y); return i < 0 || j < 0 ? Math.round((new Date(y + "T12:00") - new Date(x + "T12:00")) / 864e5) : j - i; };
+  const most = k => Math.max(0, ...Object.values(log).map(l => l && Array.isArray(l[k]) ? l[k][0] : 0));
   const names = Object.keys(log), current = names.filter(n => accountNow.has(rigName(n)));
   return names.filter(n => !accountNow.has(rigName(n)) && !notRig(n) && days(log[n]).length).map(old => {
     const od = days(log[old]), last = od[od.length - 1], op = pay(log[old]);
     const fits = current.filter(n => { const nd = days(log[n]); if (!nd.length) return false; const g = gap(last, nd[0]); if (g < 0 || g > 2) return false;
-      if (nd.filter(d => od.includes(d)).length > 1) return false; const np = pay(log[n]); return op === null || np === null || (Math.max(op, np) / Math.max(1e-6, Math.min(op, np)) < 1.6); });
-    return { old, days: od.length, last, guess: fits.length === 1 ? fits[0] : null };
-  }).sort((x, y) => (y.guess ? 1 : 0) - (x.guess ? 1 : 0) || y.last.localeCompare(x.last));
+      const both = nd.filter(d => od.includes(d)); if (both.length > 1) return false;
+      // On the day of a rename the two names share that day's checks; listed side by side all day, they're two computers.
+      if (both.length && log[old][both[0]][0] + log[n][both[0]][0] > most(both[0]) * 1.05 + 2) return false; const np = pay(log[n]); return op === null || np === null || (Math.max(op, np) / Math.max(1e-6, Math.min(op, np)) < 1.6); });
+    return { old, days: od.length, last, fits };
+  }).map((o, _, all) => ({ old: o.old, days: o.days, last: o.last, guess: o.fits.length === 1 && all.filter(x => x.fits.includes(o.fits[0])).length === 1 ? o.fits[0] : null })).sort((x, y) => (y.guess ? 1 : 0) - (x.guess ? 1 : 0) || y.last.localeCompare(x.last));
 }
 async function mergeNames(list) {
   const { renamed = [] } = await chrome.storage.local.get("renamed");
@@ -421,7 +426,7 @@ let made = [];
 let redrawBoard = null;
 function openRig(r, a) {
   const d = $("rig"), on = isOnline(r, S.offlineMinutes), fan = makeFan(r.coin || (a.kind ? "" : a.coin.toUpperCase()), r.worker), e = S.showEarnings;
-  const info = dl([["Temperature", r.temp === null ? null : Math.round(r.temp) + " °C"], ["Power", r.watts === null ? null : fmt.int(r.watts) + " W"], ["Hashrate, 30 min", fmt.hash(r.hashrate)], ["24 h average", fmt.hash(r.h24)], ["Estimated per day", e && r.daily !== null ? fmt.money(r.daily) : null], ["Estimated per month", e && r.monthly !== null ? fmt.money(r.monthly) : null],
+  const info = dl([["Temperature", r.temp === null ? null : Math.round(r.temp) + " °C"], ["Power", r.watts === null ? null : fmt.int(r.watts) + " W"], ["Hashrate, 30 min", fmt.hash(r.hashrate)], ["24 h average", num(r.h24) > 0 ? fmt.hash(r.h24) : null], ["Estimated per day", e && r.daily !== null ? fmt.money(r.daily) : null], ["Estimated per month", e && r.monthly !== null ? fmt.money(r.monthly) : null],
     ["Valid shares", fmt.int(r.valid)], ["Stale shares", fmt.int(r.stale)], ["Invalid shares", fmt.int(r.invalid)], ["Last share", r.last_share ? fmt.ago(r.last_share) : null], ["Reward scheme", r.scheme ? String(r.scheme).toUpperCase() : null], ["Miner", r.agent], ["Server", r.region ? String(r.region).toUpperCase() : null]]);
   const host = a.kind || isUsername(a) ? null : el("div", {}, el("p", { class: "muted" }, "Loading…"));
   const c = board.find(x => x.worker === r.worker), mine1 = made.find(x => x.worker === r.worker), own = a.kind && mine1 ? el("div", { class: "steady" }) : null;
@@ -431,7 +436,7 @@ function openRig(r, a) {
   const drawOwn = () => {
     const h = el("div"), period = (k, t) => [fmt.money(series(mine1, k, "pay").total), t];
     own.replaceChildren(el("div", { class: "figures" }, (e ? [1] : []).flatMap(() => [period("day", "Last 24 hours"), period("week", "7 days"), period("month", "30 days"), period("year", "1 year"), period("all", "All time")]).map(([v, k]) => el("div", {}, el("b", {}, v), el("span", {}, k)))), rangePicker(drawOwn, e), h);
-    graph(h, mine1, 220, "var(--series)");
+    graph(h, mine1, 220, "var(--series)", r.pool && (metric === "temp" || metric === "watts") ? `Pool miners don't report ${metric === "temp" ? "temperature" : "power"}` : undefined);
   };
   if (own) drawOwn();
   if (host) fill(host, seq, () => api.workerChart(a, r.worker), x => chart(host, pts(x, "hashrate"), { format: fmt.hash, label: `Hashrate of ${r.worker}` }));
@@ -670,7 +675,7 @@ const tv = (on, panel = false) => {
 $("tv").onclick = () => tv(true); $("panel").onclick = () => tv(true, true); $("exit").onclick = () => tv(false);
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) document.body.classList.remove("tv", "panel"); setTimeout(redraw, 350); });
 let resized = 0; addEventListener("resize", () => { clearTimeout(resized); if (document.body.classList.contains("panel")) resized = setTimeout(redraw, 250); });
-$("rig").addEventListener("click", e => { if (e.target === $("rig")) $("rig").close(); });
+$("rig").addEventListener("click", e => { if (outside($("rig"), e)) $("rig").close(); });
 // Coming back from the Kryptex sign-in page: try again.
 addEventListener("focus", () => { if (failed && !sampling) { failed = false; render(); } });
 if (globalThis.desktop) { desktop.onSignedIn(() => { if (!sampling) render(); }); $("signout").hidden = false; $("signout").onclick = async () => { await desktop.signOut(); await chrome.storage.local.set({ pageRigs: null }); render(); }; }

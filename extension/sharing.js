@@ -41,7 +41,7 @@ const Sharing = (() => {
   }
   if (sh && box) {
     open.onclick = async () => { await refresh(); draw(); box.showModal(); };
-    box.addEventListener("click", e => { if (e.target === box) box.close(); });
+    box.addEventListener("click", e => { if (outside(box, e)) box.close(); });
     setInterval(() => { if (box.open && st?.on) refresh(); }, 5000);
     refresh();
   }

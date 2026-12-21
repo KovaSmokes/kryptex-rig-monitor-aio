@@ -67,7 +67,9 @@ function readDataset(source) {
   return list.filter(c => c && typeof c === "object" && String(c.ui_name || c.name || "").trim()).slice(0, 500).map(c => {
     const id = [c.hashid, c.id].find(x => x != null && String(x).length < 64);
     let name = String(c.ui_name || c.name).trim().slice(0, 80); const k = name.toLowerCase(), n = (used.get(k) || 0) + 1; used.set(k, n); if (n > 1) name += ` (${n})`;
-    return Object.assign(normalize({ name, is_online: c.is_online === true, profit_daily: c.profit_daily, profit_monthly: c.profit_monthly }), { id: id == null ? undefined : "c" + id, online: c.is_online === true });
+    // Other names Kryptex keeps for the same computer: an old name in the history that matches one of them is this rig.
+    const aka = [c.name, c.hostname].filter(x => typeof x === "string" && x.trim() && x.trim().toLowerCase() !== k).map(x => x.trim().slice(0, 80));
+    return Object.assign(normalize({ name, is_online: c.is_online === true, profit_daily: c.profit_daily, profit_monthly: c.profit_monthly }), { id: id == null ? undefined : "c" + id, online: c.is_online === true, aka: aka.length ? [...new Set(aka)] : undefined });
   });
 }
 function readComputers(source) {
@@ -81,7 +83,7 @@ function readComputers(source) {
     const renamed = d && key(d.worker) !== key(r.worker) && d.id && "c" + d.id === r.id;
     // Running: the drawn list shows readings for it, or Kryptex lists it online and earning (some rigs report no sensors).
     const earning = r.online && (r.daily || 0) > 0;
-    return d ? { ...d, worker: renamed ? d.worker : r.worker, from: renamed ? r.worker : undefined, id: r.id, daily: d.daily ?? r.daily, monthly: d.monthly ?? r.monthly, flag: d.flag || earning } : { ...r, flag: earning }; });
+    return d ? { ...d, worker: renamed ? d.worker : r.worker, from: renamed ? r.worker : undefined, id: r.id, aka: r.aka, daily: d.daily ?? r.daily, monthly: d.monthly ?? r.monthly, flag: d.flag || earning } : { ...r, flag: earning }; });
   const sign = drawn.meta.sign || "";
   return { rows, meta: { ...drawn.meta, sign, dataset: true, total: data.length, online: data.filter(r => r.online).length, computers: rows.map(r => r.worker) } };
 }

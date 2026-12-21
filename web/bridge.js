@@ -16,6 +16,7 @@
 
   // ---- The link
   let got = null, state = id ? "loading" : "none", lastT = 0;
+  const ROW_KEYS = ["worker", "coin", "scheme", "flag", "hashrate", "h24", "valid", "stale", "invalid", "last_share", "agent", "region", "daily", "monthly", "temp", "watts", "calc", "pool", "sign"];
   const waiters = [], signed = [];
   async function pull() {
     if (!id) return;
@@ -23,6 +24,8 @@
     if (r.status === 404) { const was = state; state = "gone"; got = null; if (was !== "gone") banner(); return done(); }
     if (!r.ok) { if (state === "loading") state = "offline"; return done(); }
     let d; try { d = await r.json(); } catch { return done(); }
+    // The server leaves out empty values; the page expects them as null (a rig with no temperature, say), not missing.
+    if (Array.isArray(d.rows)) d.rows = d.rows.map(r => Object.assign(Object.fromEntries(ROW_KEYS.map(k => [k, null])), r));
     const fresh = d.t !== lastT, before = state; got = d; lastT = d.t; state = "ok";
     if (fresh && before === "ok") globalThis.chrome?.storage?.local.set({ daily: 0 }); // Tell Graphs and streaks there's new history.
     if (before !== "ok" && before !== "loading") signed.forEach(f => f()); // Back from waiting: draw everything again.

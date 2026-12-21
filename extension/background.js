@@ -53,6 +53,10 @@ async function run() {
       // An ID only counts when it belongs to one row (a page that gives every row the same link can't move history).
       const idCount = new Map(); for (const w of data.rows) if (w.id) idCount.set(w.id, (idCount.get(w.id) || 0) + 1);
       for (const w of data.rows) if (w.id && idCount.get(w.id) === 1) { const was = ids[w.id] || w.from; if (was && was !== w.worker && !names.has(was) && !pairs.some(p => p[0] === was)) pairs.push([was, w.worker]); ids[w.id] = w.worker; }
+      // History under a name Kryptex still keeps for one of the computers (its PC name, say) is that computer's, even when
+      // it was renamed while the app was closed. Only a name that points to a single computer counts.
+      const akaCount = new Map(); for (const w of data.rows) for (const x of Array.isArray(w.aka) ? w.aka : []) akaCount.set(x.toLowerCase(), (akaCount.get(x.toLowerCase()) || 0) + 1);
+      for (const w of data.rows) for (const x of Array.isArray(w.aka) ? w.aka : []) { if (akaCount.get(x.toLowerCase()) !== 1) continue; const old = Object.keys(daily[id] || {}).find(n => same(n, x)); if (old && old !== w.worker && !names.has(old) && !onList(old) && !pairs.some(p => p[0] === old)) pairs.push([old, w.worker]); }
       // A rename the app made counts once Kryptex lists the new name; until then it waits (for a day at most).
       for (const x of renamed) if (x && x.acct === id && typeof x.old === "string" && typeof x.n === "string" && x.old !== x.n && data.rows.some(w => same(w.worker, x.n)) && !names.has(x.old)) { x.n = (data.rows.find(w => same(w.worker, x.n)) || x).worker; if (!pairs.some(p => p[0] === x.old)) pairs.push([x.old, x.n]); doneRenames.push(x); }
       if (pairs.length) {

@@ -18,7 +18,8 @@ const StreakFx = (() => {
     const c = mixp(pal[i % n], pal[(i + 1) % n], p - i);
     return l < 52 ? mixp(c, "#000", (52 - l) / 52) : l > 60 ? mixp(c, "#fff", Math.min(.8, (l - 60) / 40)) : c;
   }
-  const hsl = (h, s, l, v) => pal ? palc(h, l, v) : `hsl(${(((h % 360) + 360) % 360).toFixed(1)} ${s}% ${l.toFixed(1)}%)`;
+  // A lit day always stays visible: effects can dim it, but never below 40% lightness (darker reads as an empty day).
+  const hsl = (h, s, l, v) => (l = Math.max(40, l), pal ? palc(h, l, v) : `hsl(${(((h % 360) + 360) % 360).toFixed(1)} ${s}% ${l.toFixed(1)}%)`);
   const sm = x => x * x * (3 - 2 * x), fr = x => x - Math.floor(x);
   const rnd = i => fr(Math.sin(i * 12.9898) * 43758.5453);
   const noise = (i, t) => { const a = rnd(i + Math.floor(t) * 78.233), b = rnd(i + Math.floor(t + 1) * 78.233); return a + (b - a) * sm(fr(t)); };
@@ -57,15 +58,15 @@ const StreakFx = (() => {
     const all = FX[fx];
     for (const s of document.querySelectorAll(".strip")) {
       const f = s.dataset.fx ? FX[s.dataset.fx] : all; if (!f) continue;
-      const days = s.children, n = days.length, level = s.dataset.shape === "level";
+      const days = s.children, n = days.length;
       for (let i = 0; i < n; i++) {
         const e = days[i], part = e.classList.contains("part");
         if (!part && !e.classList.contains("ok")) continue;
         if (e.dataset.r === undefined) e.dataset.r = rnd(i + 1).toFixed(3);
-        const [c, h] = f(i, n, t, +e.dataset.r);
+        const [c] = f(i, n, t, +e.dataset.r);
         e.style.setProperty("--c", part ? `color-mix(in oklab,${c} 55%,#000)` : c);
-        // Every bar fills to how much of its day the rig ran; the effect only colors it (and may pulse that fill).
-        e.style.setProperty("--f", `calc(var(--u) * ${h.toFixed(3)})`);
+        // Every bar fills to how much of its day the rig ran; the effect only colors it.
+        e.style.setProperty("--f", "var(--u)");
       }
     }
     lit = true;
