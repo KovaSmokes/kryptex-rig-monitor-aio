@@ -394,7 +394,8 @@ function consistency(log, percent, show = 30) {
       return { day: k, up, ok, earned: known && (d[3] ?? d[0]) ? d[2] / (d[3] ?? d[0]) : null };
     });
     const month = cells.slice(-30), seen = month.filter(c => c.up !== null), sum = i => days.slice(-30).reduce((t, k) => t + (l[k] ? l[k][i] : 0), 0), paid = seen.filter(c => c.earned !== null), past = paid.filter(c => c.day !== today);
-    return { worker, streak: run, best, cells: cells.slice(-show), uptime: sum(0) ? sum(1) / sum(0) * 100 : null, perDay: (past.length ? past : paid).reduce((t, c) => t + c.earned, 0) / ((past.length || paid.length) || 1), known: paid.length > 0, kept: seen.filter(c => c.ok).length, seen: seen.length };
+    // days: the lit bars among the ones shown, so the number always matches what the eye counts. streak: the unbroken run up to now.
+    return { worker, days: cells.slice(-show).filter(c => c.ok).length, streak: run, best, cells: cells.slice(-show), uptime: sum(0) ? sum(1) / sum(0) * 100 : null, perDay: (past.length ? past : paid).reduce((t, c) => t + c.earned, 0) / ((past.length || paid.length) || 1), known: paid.length > 0, kept: seen.filter(c => c.ok).length, seen: seen.length };
   });
 }
 function sampleLog() {

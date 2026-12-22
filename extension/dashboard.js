@@ -324,7 +324,7 @@ function strip(c) {
   const k = Theme.get().streak, seen = c.cells.filter(x => x.up !== null), n = c.cells.length, today = dayKey(Date.now());
   return el("span", { class: "strip", role: "img", "data-shape": k.shape, "data-paint": k.paint, "data-days": n, "data-blank": k.blank ? "on" : "off", "data-glow": k.glow ? "on" : "off", "aria-label": `Last ${n} days: ${seen.filter(x => x.ok).length} of ${seen.length} checked days kept` }, c.cells.map((x, i) => {
     const p = n > 1 ? i / (n - 1) * 2 : 0, first = p < 1, now = x.day === today;
-    // One line decides both: a day that isn't red counts toward the streak, and a red one doesn't (today too, as it goes).
+    // One line decides both: a day that isn't red counts in Days, and a red one doesn't (today too, as it goes).
     return el("i", { class: (x.up === null ? "none" : x.ok ? "ok" : "miss") + (now ? " today" : ""), style: `--n:${i};--u:${Math.max(8, Math.round(x.up || 0))}%;--a:var(--h${first ? 1 : 2});--b:var(--h${first ? 2 : 3});--p:${Math.round((first ? p : p - 1) * 100)}%`, title: `${now ? "Today so far" : new Date(x.day + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" })}: ${word(x)}${x.up === null ? "" : x.ok ? " (counts)" : now ? ` (counts once it reaches ${S.streakPercent}%)` : ` (under ${S.streakPercent}%, doesn't count)`}` });
   }));
 }
@@ -410,17 +410,17 @@ async function drawBoard(body, a, rows) {
   const notice = await nameNotice(a);
   if (!body.isConnected) return;
   if (!board.length) return body.replaceChildren(...[notice, el("p", { class: "muted" }, "Streaks start with the first check, which is running now.")].filter(Boolean));
-  const money = earns && S.showEarnings, key = { streak: c => c.streak, uptime: c => c.uptime || 0, pay: c => c.perDay }[rank === "pay" && !money ? "streak" : rank];
-  const list = [...board].sort((x, y) => key(y) - key(x) || (y.uptime || 0) - (x.uptime || 0) || x.worker.localeCompare(y.worker)), now = new Map();
+  const money = earns && S.showEarnings, key = { streak: c => c.days, uptime: c => c.uptime || 0, pay: c => c.perDay }[rank === "pay" && !money ? "streak" : rank];
+  const list = [...board].sort((x, y) => key(y) - key(x) || y.streak - x.streak || (y.uptime || 0) - (x.uptime || 0) || x.worker.localeCompare(y.worker)), now = new Map();
   rows.forEach(r => { if (isOnline(r, S.offlineMinutes)) now.set(r.worker, (now.get(r.worker) || 0) + (r.daily || 0)); });
   const me = S.myRig.trim().toLowerCase();
   body.replaceChildren(...[notice].filter(Boolean), el("div", { class: "scroll" }, el("table", { class: "board" },
-    el("thead", {}, el("tr", {}, [["Rig"], ["Streak"], ["Best", "num"], [`Last ${Theme.get().streak.days} days`], ["Running", "num"], money && ["Average per day", "num"], money && ["Now, per day", "num"]].filter(Boolean).map(h => el("th", { class: h[1] }, h[0])))),
+    el("thead", {}, el("tr", {}, [["Rig"], ["Days"], ["In a row", "num"], ["Best", "num"], [`Last ${Theme.get().streak.days} days`], ["Running", "num"], money && ["Average per day", "num"], money && ["Now, per day", "num"]].filter(Boolean).map(h => el("th", { class: h[1] }, h[0])))),
     el("tbody", {}, list.map(c => el("tr", { class: me && c.worker.toLowerCase() === me ? "me" : null },
       el("td", {}, rows.some(r => r.worker === c.worker) ? el("button", { class: "bare link", title: c.worker, onclick: () => openRig(rows.find(r => r.worker === c.worker), a) }, c.worker) : el("span", { class: "link", title: c.worker }, c.worker)),
-      el("td", { class: "streak" }, el("b", {}, String(c.streak)), c.streak === 1 ? " day" : " days"), el("td", { class: "num" }, String(c.best)), el("td", {}, strip(c)), el("td", { class: "num" }, c.uptime === null ? "–" : c.uptime.toFixed(0) + "%"),
+      el("td", { class: "streak" }, el("b", {}, String(c.days)), c.days === 1 ? " day" : " days"), el("td", { class: "num" }, String(c.streak)), el("td", { class: "num" }, String(c.best)), el("td", {}, strip(c)), el("td", { class: "num" }, c.uptime === null ? "–" : c.uptime.toFixed(0) + "%"),
       money ? el("td", { class: "num" }, c.known ? fmt.money(c.perDay) : "–") : null, money ? el("td", { class: "num" }, now.has(c.worker) ? (rows.some(r => r.worker === c.worker && r.calc) ? "Calculating" : fmt.money(now.get(c.worker))) : "Stopped") : null))))),
-    el("p", { class: "muted under" }, `A day counts toward the streak when the rig was running for at least ${S.streakPercent}% of it; those bars are lit, and the ones that don't count are red. Today counts as soon as it gets there. Days this computer didn't check are left blank and don't break a streak.${money ? " Earnings are Kryptex estimates." : ""}`));
+    el("p", { class: "muted under" }, `Days is how many lit bars a rig has. A day counts, and its bar lights up, once the rig has run for at least ${S.streakPercent}% of it; days under that are red. Today counts as soon as it gets there. In a row is the current run with no red day, and Best is the longest one. Days this computer didn't check are left blank and don't break a run.${money ? " Earnings are Kryptex estimates." : ""}`));
 }
 let made = [];
 let redrawBoard = null;
@@ -430,7 +430,7 @@ function openRig(r, a) {
     ["Valid shares", fmt.int(r.valid)], ["Stale shares", fmt.int(r.stale)], ["Invalid shares", fmt.int(r.invalid)], ["Last share", r.last_share ? fmt.ago(r.last_share) : null], ["Reward scheme", r.scheme ? String(r.scheme).toUpperCase() : null], ["Miner", r.agent], ["Server", r.region ? String(r.region).toUpperCase() : null]]);
   const host = a.kind || isUsername(a) ? null : el("div", {}, el("p", { class: "muted" }, "Loading…"));
   const c = board.find(x => x.worker === r.worker), mine1 = made.find(x => x.worker === r.worker), own = a.kind && mine1 ? el("div", { class: "steady" }) : null;
-  const steady = c ? el("div", { class: "steady" }, el("div", { class: "figures" }, [[fmt.days(c.streak), "Streak"], [fmt.days(c.best), "Best streak"], [c.uptime === null ? "–" : c.uptime.toFixed(0) + "%", "Running, last 30 days"], e && earns ? [fmt.money(c.perDay), "Average per day"] : null].filter(Boolean).map(([v, k]) => el("div", {}, el("b", {}, v), el("span", {}, k)))), strip(c)) : null;
+  const steady = c ? el("div", { class: "steady" }, el("div", { class: "figures" }, [[fmt.days(c.days), `Days, last ${c.cells.length}`], [fmt.days(c.streak), "In a row"], [fmt.days(c.best), "Best in a row"], [c.uptime === null ? "–" : c.uptime.toFixed(0) + "%", "Running, last 30 days"], e && earns ? [fmt.money(c.perDay), "Average per day"] : null].filter(Boolean).map(([v, k]) => el("div", {}, el("b", {}, v), el("span", {}, k)))), strip(c)) : null;
   d.replaceChildren(...[el("div", { class: "detail" }, fan.node, el("div", {}, el("h2", { id: "rigname" }, r.worker), statusTag(on), info)), own, steady, host, el("form", { method: "dialog" }, el("button", {}, "Close"))].filter(Boolean));
   d.showModal(); fan.set(on, r);
   const drawOwn = () => {
@@ -510,7 +510,7 @@ function render() {
   const put = (t, o) => { const c = card(t, o); grid.append(c.node); return c.body; };
 
   // Consistency: always shows everyone, even when the rest is narrowed to one rig.
-  const by = el("select", { "aria-label": "Rank by" }, [["streak", "Longest streak"], ["uptime", "Most time running"], S.showEarnings && site ? ["pay", "Highest earnings"] : null].filter(Boolean).map(([v, t]) => el("option", { value: v, selected: v === rank }, t)));
+  const by = el("select", { "aria-label": "Rank by" }, [["streak", "Most days"], ["uptime", "Most time running"], S.showEarnings && site ? ["pay", "Highest earnings"] : null].filter(Boolean).map(([v, t]) => el("option", { value: v, selected: v === rank }, t)));
   const sync = a.kind === "account" && globalThis.desktop && desktop.resync ? el("button", { type: "button", class: "syncbtn", disabled: nameSync.busy, title: "Check the rig names against your Kryptex account and move renamed rigs' history", onclick: () => syncNames() }, nameSync.busy ? "Syncing…" : "⟳ Sync names") : null;
   const cb = put("Consistency", { wide: true, part: "streaks", tools: sync ? el("span", { class: "tools2" }, sync, by) : by }); let all = [];
   redrawBoard = force => { if (sync) { sync.disabled = nameSync.busy; sync.textContent = nameSync.busy ? "Syncing…" : "⟳ Sync names"; } if (my === seq && all.length && (force || !cb.contains(document.activeElement))) drawBoard(cb, a, all); };
