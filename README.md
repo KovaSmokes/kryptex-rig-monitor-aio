@@ -36,7 +36,7 @@ On the **Mine** tab, press **Rename** next to the PC's name, type a new one and 
 
 ![The update notice in the Windows app: Update now, a download bar, then the app closing and reopening on the new version](docs/images/update.gif)
 
-When a new version is out, press **Update now** in the notice at the top. Rig Stats downloads it from this page, checks it against the release, then closes and reopens on the new version. Your sign-in, streaks and themes stay.
+When a new version is out, Rig Stats downloads it, checks it against the release, then closes and reopens on the new version by itself. (On 2.20.2 and older, press **Update now** or download it from this page.) Your sign-in, streaks and themes stay.
 
 **On your phone**
 
@@ -84,7 +84,7 @@ Pay per day over time, for everyone together and for each rig. Hover a line to r
 
 ![Each rig's streak bar filling up day by day, with its streak count rising](docs/images/streaks.gif)
 
-Every day a rig keeps mining, its bar fills and its streak grows. The consistency board shows how many days in a row each rig has mined, its best run and how much of the time it was running.
+Every day a rig keeps mining, its bar fills, and the day counts once the rig has run for 40% of it. The consistency board shows how many days each rig has mined, how many of them in a row, its best run and how much of the time it was running.
 
 **Studio**
 
